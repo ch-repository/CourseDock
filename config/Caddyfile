@@ -1,0 +1,34 @@
+# CourseDock 的 Caddy 反向代理配置
+# APP_DOMAIN 由 docker-compose 注入（来自 .env）。域名解析正确时 Caddy 会自动申请并续期 HTTPS 证书。
+# 只有 Caddy 对外暴露 80/443；web(8000)、worker、SQLite、媒体文件都不直接对外。
+
+{$APP_DOMAIN:localhost} {
+	encode zstd gzip
+
+	# 分块上传默认 8 MiB，封面最多 5 MiB；留出足够余量
+	request_body {
+		max_size 32MB
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	reverse_proxy web:8000 {
+		# 视频拖动播放依赖 Range 请求，关闭缓冲以便流式返回
+		flush_interval -1
+		transport http {
+			read_timeout 900s
+			write_timeout 900s
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -1,0 +1,60 @@
+{% from "partials/icons.html" import icon %}
+{% set s = card.summary %}
+{% set ready = s.ready_count %}
+{% set completed = s.completed_count %}
+<div class="col-12 col-md-6 col-xl-4">
+  <article class="card course-card tone-{{ card.tone }} h-100">
+    <a class="course-cover" href="{{ url_for('courses.study_page', course_id=card.course.id) }}{% if s.resume_episode_id %}?ep={{ s.resume_episode_id }}{% endif %}" aria-label="进入课程 {{ card.course.title }}">
+      {% if card.cover_url %}
+      <img src="{{ card.cover_url }}" alt="" loading="lazy">
+      {% else %}
+      <div class="cover-placeholder">
+        <span class="cover-glyph">{{ card.course.title[:1] }}</span>
+        <span class="cover-lines" aria-hidden="true"></span>
+      </div>
+      {% endif %}
+      <span class="cover-play">{{ icon('play', 20) }}</span>
+    </a>
+    <div class="card-body d-flex flex-column">
+      <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+        <h3 class="h4 course-title mb-0"><a href="{{ url_for('courses.study_page', course_id=card.course.id) }}">{{ card.course.title }}</a></h3>
+        <a class="btn btn-ghost btn-sm btn-icon btn-manage-course" href="{{ url_for('courses.manage_page', course_id=card.course.id) }}" title="管理课程" aria-label="管理课程 {{ card.course.title }}">{{ icon('settings', 17) }}</a>
+      </div>
+      {% if card.course.description %}
+      <p class="course-desc text-secondary small">{{ card.course.description }}</p>
+      {% endif %}
+
+      <div class="mt-auto">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div class="progress progress-sm flex-fill"><div class="progress-bar" style="width: {{ s.percent }}%"></div></div>
+          <span class="progress-num text-secondary small">{{ s.percent }}%</span>
+        </div>
+        <div class="course-meta text-secondary small">
+          {% if ready %}
+          <span>已完成 {{ completed }}/{{ ready }} 集</span>
+          <span>{{ s.total_duration|fmt_duration_cn }}</span>
+          {% else %}
+          <span>暂无可播放剧集</span>
+          {% endif %}
+          {% if s.processing_count %}<span class="text-azure">处理中 {{ s.processing_count }} 集</span>{% endif %}
+          {% if s.failed_count %}<span class="text-danger">失败 {{ s.failed_count }} 集</span>{% endif %}
+        </div>
+        <div class="course-foot">
+          {% if ready %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('courses.study_page', course_id=card.course.id) }}{% if s.resume_episode_id %}?ep={{ s.resume_episode_id }}{% endif %}">
+            {{ icon('play', 14, 'me-1') }}
+            {% if s.all_completed %}重新观看{% elif completed == 0 and s.watched_seconds < 1 %}开始学习{% else %}继续学习{% endif %}
+          </a>
+          {% else %}
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('courses.manage_page', course_id=card.course.id) }}">{{ icon('upload', 14, 'me-1') }} 上传视频</a>
+          {% endif %}
+          {% if card.plan %}
+          <span class="plan-mini text-secondary small">{{ icon('calendar', 14, 'me-1') }} {{ '计划进行中' if card.plan.status == 'active' else '计划已暂停' }}</span>
+          {% elif ready %}
+          <a class="text-link small" href="{{ url_for('plans.new_plan', course_id=card.course.id) }}">制定计划 {{ icon('arrow_right', 14, 'ms-1') }}</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </article>
+</div>

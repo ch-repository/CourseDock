@@ -1,0 +1,65 @@
+{% extends "app_base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block content %}
+<div class="page-header d-print-none reveal">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm">
+        <h1 class="page-title">我的课程</h1>
+      </div>
+      <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
+        <div class="btn-list">
+          <button class="btn btn-primary" type="button" data-open-dialog="create-course-dialog">{{ icon('plus', 17, 'me-1') }} 新建课程</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    {% if cards %}
+    <div class="row row-deck row-cards course-grid reveal">
+      {% for card in cards %}
+        {% include "courses/_card.html" %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card reveal">
+      <div class="card-body">
+        <div class="empty">
+          <div class="empty-icon"><span class="avatar avatar-lg bg-azure-lt text-azure">{{ icon('book', 30) }}</span></div>
+          <p class="empty-title h3">还没有课程</p>
+          <p class="empty-subtitle text-secondary">创建课程后上传视频，或用下载器整套导入。</p>
+          <div class="empty-action">
+            <button class="btn btn-primary" type="button" data-open-dialog="create-course-dialog">{{ icon('plus', 16, 'me-1') }} 新建课程</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<dialog class="cd-dialog" id="create-course-dialog" aria-labelledby="create-course-title">
+  <div class="cd-dialog-head">
+    <h2 class="h3 mb-0" id="create-course-title">新建课程</h2>
+    <button type="button" class="btn-close" data-close-dialog aria-label="关闭"></button>
+  </div>
+  <form method="post" action="{{ url_for('courses.create_course') }}" class="cd-dialog-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3">
+      <label class="form-label" for="create-course-title-input">课程名称</label>
+      <input class="form-control" id="create-course-title-input" name="title" required maxlength="200" autofocus placeholder="例如：Python 系统入门">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="create-course-desc-input">课程简介（可选）</label>
+      <textarea class="form-control" id="create-course-desc-input" name="description" rows="3" maxlength="5000" placeholder="这门课讲什么、想学到什么程度"></textarea>
+    </div>
+    <div class="cd-dialog-actions">
+      <button class="btn btn-outline-secondary" type="button" data-close-dialog>取消</button>
+      <button class="btn btn-primary" type="submit">创建课程</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

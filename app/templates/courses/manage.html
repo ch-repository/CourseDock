@@ -1,0 +1,184 @@
+{% extends "app_base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/manage.css') }}">{% endblock %}
+{% block page_class %}manage-page{% endblock %}
+{% block content %}
+<div class="page-header d-print-none reveal">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm min-w-0">
+        <a class="back-link d-inline-flex align-items-center gap-1 small text-secondary mb-2" href="{{ url_for('courses.study_page', course_id=course.id) }}">{{ icon('arrow_left', 15) }} 返回学习页</a>
+        <h1 class="page-title">管理课程</h1>
+        <p class="page-subtitle text-secondary mt-1 mb-0 text-break">{{ course.title }}</p>
+      </div>
+      <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
+        <div class="btn-list">
+          <a class="btn btn-primary" href="{{ url_for('courses.study_page', course_id=course.id) }}">{{ icon('play', 16, 'me-1') }} 去学习</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-cards manage-grid reveal">
+      <div class="col-12 col-xl-8 manage-main">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">课程视频</h2>
+            <div class="card-actions">
+              <span class="text-secondary small">{{ episodes|length }} 集 · 可播放 {{ detail.summary.ready_count }} 集</span>
+            </div>
+          </div>
+          <div class="card-body pb-0">
+            <div class="cd-dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入视频文件">
+              <input type="file" id="file-input" accept="video/*,.mp4,.m4v,.mkv,.mov,.webm,.flv,.ts,.avi,.wmv,.mpg,.mpeg" multiple hidden>
+              <div class="dz-icon">{{ icon('upload', 24) }}</div>
+              <div class="dz-copy">
+                <strong>拖拽视频到这里，或点击选择文件</strong>
+                <span>支持批量上传；中断后重新选择同一文件即可继续。</span>
+              </div>
+              <button class="btn btn-primary btn-sm flex-shrink-0" type="button" id="btn-pick-files">选择视频</button>
+            </div>
+
+            <div class="resume-box" id="resume-box" hidden></div>
+            <div class="upload-queue" id="upload-queue" hidden></div>
+          </div>
+
+          <div class="episode-manage-list" id="episode-list">
+            {% for ep in episodes %}
+            <div class="em-item" draggable="true" data-episode-id="{{ ep.id }}" data-status="{{ ep.status }}">
+              <span class="em-grip" title="拖拽排序" aria-hidden="true">{{ icon('grip', 18) }}</span>
+              <span class="em-index">{{ "%02d"|format(loop.index) }}</span>
+              <div class="em-main">
+                <div class="em-title-row">
+                  <strong class="em-title">{{ ep.title }}</strong>
+                  {% if ep.status == 'ready' %}
+                  <span class="status-chip status-ready">可播放{% if ep.height %} · {{ ep.height }}p{% endif %}</span>
+                  {% elif ep.status == 'failed' %}
+                  <span class="status-chip status-failed">处理失败</span>
+                  {% elif ep.status == 'uploading' %}
+                  <span class="status-chip status-uploading">上传中</span>
+                  {% elif ep.status == 'queued' %}
+                  <span class="status-chip status-queued">等待处理</span>
+                  {% elif ep.status == 'processing' %}
+                  <span class="status-chip status-processing">处理中</span>
+                  {% endif %}
+                </div>
+                <div class="em-meta">
+                  {% if ep.duration_seconds %}{{ ep.duration_seconds|fmt_duration }} · {% endif %}
+                  {% if ep.file_size %}{{ (ep.file_size / 1048576)|round(1) }} MB{% endif %}
+                  {% if ep.source_bvid %} · 来源 B 站 {{ ep.source_bvid }}{% if ep.source_part %} · P{{ ep.source_part }}{% endif %}{% endif %}
+                  {% if ep.completed %} · 已学完{% endif %}
+                </div>
+                <div class="em-error" data-error-for="{{ ep.id }}" {% if ep.status != 'failed' or not ep.status_message %}hidden{% endif %}>
+                  {{ icon('alert', 14) }}<span>{{ ep.status_message or '' }}</span>
+                </div>
+              </div>
+              <div class="em-actions">
+                <button type="button" class="btn btn-ghost-danger btn-sm btn-retry-episode" data-id="{{ ep.id }}" {% if ep.status != 'failed' %}hidden{% endif %}>{{ icon('refresh', 14, 'me-1') }} 重试</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon btn-edit-episode" data-id="{{ ep.id }}" data-title="{{ ep.title }}" data-description="{{ ep.description }}" title="编辑" aria-label="编辑 {{ ep.title }}">{{ icon('edit', 16) }}</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon btn-move-up" data-id="{{ ep.id }}" title="上移" aria-label="上移 {{ ep.title }}" {% if loop.first %}disabled{% endif %}>{{ icon('arrow_up', 16) }}</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon btn-move-down" data-id="{{ ep.id }}" title="下移" aria-label="下移 {{ ep.title }}" {% if loop.last %}disabled{% endif %}>{{ icon('arrow_down', 16) }}</button>
+                <button type="button" class="btn btn-ghost-danger btn-sm btn-icon btn-delete-episode" data-id="{{ ep.id }}" data-title="{{ ep.title }}" title="删除剧集" aria-label="删除 {{ ep.title }}">{{ icon('trash', 16) }}</button>
+              </div>
+            </div>
+            {% else %}
+            <div class="card-body">
+              <div class="empty-inline" id="episode-empty">还没有剧集。上传视频，或使用下载器导入 B 站课程。</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <aside class="col-12 col-xl-4 manage-side">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">课程信息</h2></div>
+          <div class="card-body">
+            <form method="post" action="{{ url_for('courses.edit_course', course_id=course.id) }}" class="form-stack">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div>
+                <label class="form-label" for="course-title-input">课程名称</label>
+                <input class="form-control" id="course-title-input" name="title" value="{{ course.title }}" required maxlength="200">
+              </div>
+              <div>
+                <label class="form-label" for="course-desc-input">课程简介</label>
+                <textarea class="form-control" id="course-desc-input" name="description" rows="4" maxlength="5000" placeholder="这门课主要讲什么？">{{ course.description }}</textarea>
+              </div>
+              <button class="btn btn-primary w-100" type="submit">保存信息</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header"><h2 class="card-title">课程封面</h2></div>
+          <div class="card-body">
+            <div class="cover-preview">
+              {% if detail.cover_url %}
+              <img src="{{ detail.cover_url }}" alt="课程封面">
+              {% else %}
+              <div class="cover-preview-empty">{{ icon('book', 28) }}<span>暂无封面</span></div>
+              {% endif %}
+            </div>
+            <form method="post" action="{{ url_for('courses.upload_cover', course_id=course.id) }}" enctype="multipart/form-data" class="form-stack">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div>
+                <label class="form-label" for="cover-file-input">上传新封面</label>
+                <input class="form-control" id="cover-file-input" type="file" name="cover" accept="image/jpeg,image/png,image/webp" required>
+                <div class="form-hint mt-1">JPG / PNG / WebP，最大 5 MB。不设置时自动使用第一集视频画面。</div>
+              </div>
+              <button class="btn btn-outline-secondary w-100" type="submit">{{ icon('upload', 15, 'me-1') }} 上传封面</button>
+            </form>
+            {% if course.cover_path %}
+            <form method="post" action="{{ url_for('courses.delete_cover', course_id=course.id) }}" class="mt-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm w-100" type="submit">恢复视频封面</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-header"><h2 class="card-title text-danger">{{ icon('trash', 17, 'me-1') }} 删除课程</h2></div>
+          <div class="card-body">
+            <p class="text-secondary mb-3">删除后，课程、学习计划、观看进度和媒体文件都会移除。媒体文件会在回收站短暂保留后清理，操作不可恢复。</p>
+            <form method="post" action="{{ url_for('courses.delete_course', course_id=course.id) }}" data-confirm="确定删除课程《{{ course.title }}》吗？课程、计划、观看进度都会一并删除。" data-confirm-title="删除课程" data-confirm-ok="确认删除">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-danger w-100" type="submit">{{ icon('trash', 15, 'me-1') }} 删除课程</button>
+            </form>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<dialog class="cd-dialog" id="edit-episode-dialog" aria-labelledby="edit-episode-title">
+  <div class="cd-dialog-head">
+    <h2 class="h3 mb-0" id="edit-episode-title">编辑剧集</h2>
+    <button type="button" class="btn-close" data-close-dialog aria-label="关闭"></button>
+  </div>
+  <form class="cd-dialog-body" id="edit-episode-form">
+    <input type="hidden" name="episode_id" id="edit-episode-id">
+    <div class="mb-3">
+      <label class="form-label" for="edit-episode-name">剧集标题</label>
+      <input class="form-control" name="title" id="edit-episode-name" required maxlength="200">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="edit-episode-desc">简介或笔记（可选）</label>
+      <textarea class="form-control" name="description" id="edit-episode-desc" rows="3" maxlength="5000"></textarea>
+    </div>
+    <div class="cd-dialog-actions">
+      <button class="btn btn-outline-secondary" type="button" data-close-dialog>取消</button>
+      <button class="btn btn-primary" type="submit">保存修改</button>
+    </div>
+  </form>
+</dialog>
+
+<script id="manage-data" type="application/json">{{ manage_data|json_script }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/manage.js') }}"></script>
+{% endblock %}

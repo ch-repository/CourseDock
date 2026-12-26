@@ -1,0 +1,15 @@
+{% from "partials/icons.html" import icon %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="container-xl flash-stack">
+  {% for category, message in messages %}
+  {% set cat = category if category in ('success', 'error', 'info') else 'info' %}
+  <div class="alert alert-{{ 'danger' if cat == 'error' else cat }} flash flash-{{ cat }}" data-flash role="status">
+    <span class="flash-icon">{{ icon('check_circle' if cat == 'success' else ('alert' if cat == 'error' else 'info'), 18) }}</span>
+    <span class="flash-text">{{ message }}</span>
+    <button type="button" class="btn-close" data-dismiss-flash aria-label="关闭提示"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}

@@ -1,0 +1,201 @@
+{% extends "app_base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">{% endblock %}
+{% block content %}
+<div class="page-header d-print-none reveal">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm">
+        <h1 class="page-title">学习日历</h1>
+      </div>
+      <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
+        <div class="btn-list">
+          <a class="btn btn-primary" href="{{ url_for('plans.new_plan') }}">{{ icon('plus', 17, 'me-1') }} 新建学习计划</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-cards cal-layout reveal">
+      <div class="col-12 col-xl-8">
+        <section class="card calendar-panel" aria-label="月历">
+          <div class="cal-toolbar">
+            <div class="cal-title-group">
+              <a class="btn btn-ghost btn-icon" href="{{ url_for('main.calendar_page', month=cal.prev) }}" aria-label="上个月" title="上个月">{{ icon('chevron_left', 20) }}</a>
+              <h2 class="cal-month">{{ cal.year }}年{{ cal.month }}月</h2>
+              <a class="btn btn-ghost btn-icon" href="{{ url_for('main.calendar_page', month=cal.next) }}" aria-label="下个月" title="下个月">{{ icon('chevron_right', 20) }}</a>
+            </div>
+            <div class="cal-toolbar-right">
+              <div class="cal-legend" aria-label="图例">
+                <span><i class="lg lg-done"></i>已完成</span>
+                <span><i class="lg lg-upcoming"></i>计划</span>
+                <span><i class="lg lg-missed"></i>未完成</span>
+                <span><i class="lg lg-rest"></i>休息日</span>
+              </div>
+              {% if not cal.is_current_month %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.calendar_page') }}">回到今天</a>{% endif %}
+            </div>
+          </div>
+
+          <div class="cal-scroll">
+            <div class="cal-grid cal-weekdays" aria-hidden="true">
+              {% for w in cal.weekday_headers %}<div class="cal-wd">{{ w }}</div>{% endfor %}
+            </div>
+            <div class="cal-grid cal-days" id="cal-days">
+              {% for d in cal.days %}
+              <button type="button" class="cal-cell {% if not d.in_month %}is-outside{% endif %} {% if d.is_today %}is-today{% endif %} {% if d.events %}has-events{% endif %} {% if d.rest and not d.events %}is-rest{% endif %}" data-date="{{ d.iso }}" aria-label="{{ d.date|fmt_date_full }}{% if d.events %}，有 {{ d.events|length }} 项学习安排{% endif %}">
+                <span class="cal-daynum">{{ d.day }}</span>
+                <span class="cal-events">
+                  {% for ev in d.events[:3] %}
+                  <span class="cal-event ev-{{ ev.status }}">
+                    <span class="ev-text">{{ ev.course_title }}</span>
+                    <span class="ev-count">{{ ev.total_count }}集</span>
+                  </span>
+                  {% endfor %}
+                  {% if d.events|length > 3 %}<span class="cal-more">+{{ d.events|length - 3 }} 门课程</span>{% endif %}
+                  {% if not d.events and d.rest %}<span class="cal-rest">休</span>{% endif %}
+                </span>
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="col-12 col-xl-4 cal-side">
+        <div class="d-flex align-items-end justify-content-between gap-2 mb-3">
+          <h2 class="h3 mb-0">当前计划</h2>
+          {% if cal.current_plans %}<span class="text-secondary small">{{ cal.current_plans|length }} 个计划</span>{% endif %}
+        </div>
+
+        {% if cal.current_plans %}
+        <div class="plan-cards">
+          {% for pc in cal.current_plans %}
+          <article class="card plan-card {% if pc.plan.status == 'paused' %}is-paused{% endif %}">
+            <div class="card-body">
+              <div class="plan-card-top">
+                <a class="plan-course" href="{{ url_for('courses.study_page', course_id=pc.course_id) }}">{{ pc.course_title }}</a>
+                <span class="pill pill-{{ pc.plan.status }} ms-auto">{{ '进行中' if pc.plan.status == 'active' else '已暂停' }}</span>
+              </div>
+              <div class="plan-rules text-secondary small">
+                <span>{{ icon('calendar', 14, 'me-1') }}{% if pc.weekdays_label == '每天' %}每天 {{ pc.plan.episodes_per_day }} 集{% else %}{{ pc.weekdays_label }} · 每天 {{ pc.plan.episodes_per_day }} 集{% endif %}</span>
+                <span>{{ icon('flag', 14, 'me-1') }}{{ pc.start_date|fmt_date }} 开始</span>
+              </div>
+              <div class="plan-progress-row">
+                <div class="progress progress-sm flex-fill"><div class="progress-bar" style="width: {{ pc.summary.percent }}%"></div></div>
+                <span class="progress-num text-secondary small">{{ pc.summary.percent }}%</span>
+              </div>
+              <div class="plan-meta-line text-secondary small">
+                <span>已完成 {{ pc.summary.completed_count }}/{{ pc.summary.ready_count }} 集</span>
+                <span>剩余 {{ pc.remaining_count }} 集</span>
+              </div>
+              {% if pc.plan.status == 'active' and pc.remaining_count == 0 %}
+              <div class="plan-finish is-complete">{{ icon('check_circle', 15) }} 未完成的剧集已经全部排入计划</div>
+              {% elif pc.plan.status == 'active' and pc.projected_finish %}
+              <div class="plan-finish text-secondary small">按当前节奏，预计 <strong>{{ pc.projected_finish|fmt_date }}</strong> 学完</div>
+              {% elif pc.plan.status == 'paused' %}
+              <div class="plan-finish text-secondary small">恢复后从当天重新生成任务，历史记录保留。</div>
+              {% endif %}
+              <div class="plan-actions">
+                {% if pc.plan.status == 'active' %}
+                <form method="post" action="{{ url_for('plans.pause_plan', plan_id=pc.plan.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="/calendar?month={{ month_param }}">
+                  <button class="btn btn-ghost btn-xs" type="submit">{{ icon('pause', 14, 'me-1') }} 暂停</button>
+                </form>
+                {% else %}
+                <form method="post" action="{{ url_for('plans.resume_plan', plan_id=pc.plan.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="/calendar?month={{ month_param }}">
+                  <button class="btn btn-primary btn-xs" type="submit">{{ icon('play', 13, 'me-1') }} 恢复计划</button>
+                </form>
+                {% endif %}
+                <button type="button" class="btn btn-ghost btn-xs btn-edit-plan"
+                        data-plan-id="{{ pc.plan.id }}"
+                        data-title="{{ pc.course_title }}"
+                        data-weekdays="{{ pc.weekdays|join(',') }}"
+                        data-per-day="{{ pc.plan.episodes_per_day }}"
+                        data-next="/calendar?month={{ month_param }}">{{ icon('edit', 14, 'me-1') }} 调整</button>
+                <form method="post" action="{{ url_for('plans.end_plan', plan_id=pc.plan.id) }}" data-confirm="确定结束《{{ pc.course_title }}》的学习计划吗？过去的日历记录会继续保留。" data-confirm-title="结束学习计划" data-confirm-ok="结束计划">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="/calendar?month={{ month_param }}">
+                  <button class="btn btn-ghost-danger btn-xs" type="submit">结束计划</button>
+                </form>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="card">
+          <div class="card-body">
+            <div class="empty py-4">
+              <div class="empty-icon"><span class="avatar avatar-lg bg-primary-lt text-primary">{{ icon('calendar', 27) }}</span></div>
+              <p class="empty-title h4">还没有学习计划</p>
+              <p class="empty-subtitle text-secondary">选一门课程并设定节奏，日历会自动排好每天的任务。</p>
+              <div class="empty-action">
+                <a class="btn btn-primary btn-sm" href="{{ url_for('plans.new_plan') }}">{{ icon('plus', 15, 'me-1') }} 新建学习计划</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+</div>
+
+<dialog class="cd-dialog cd-dialog-wide" id="day-dialog" aria-labelledby="day-dialog-title">
+  <div class="cd-dialog-head">
+    <div>
+      <h2 class="h3 mb-0" id="day-dialog-title"></h2>
+      <p class="day-relation text-secondary mb-0" id="day-dialog-relation"></p>
+    </div>
+    <button type="button" class="btn-close" data-close-dialog aria-label="关闭"></button>
+  </div>
+  <div class="cd-dialog-body" id="day-dialog-body"></div>
+</dialog>
+
+<dialog class="cd-dialog" id="edit-plan-dialog" aria-labelledby="edit-plan-title">
+  <div class="cd-dialog-head">
+    <h2 class="h3 mb-0" id="edit-plan-title">调整学习计划</h2>
+    <button type="button" class="btn-close" data-close-dialog aria-label="关闭"></button>
+  </div>
+  <form method="post" id="edit-plan-form" class="cd-dialog-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" id="edit-plan-next" value="/calendar?month={{ month_param }}">
+    <p class="edit-plan-course" id="edit-plan-course"></p>
+    <div class="mb-3">
+      <div class="form-label mb-2">每周哪几天学习</div>
+      <div class="weekday-picker form-selectgroup" id="edit-plan-weekdays">
+        {% for d in range(1, 8) %}
+        <label class="form-selectgroup-item weekday-chip">
+          <input class="form-selectgroup-input" type="checkbox" name="weekdays" value="{{ d }}">
+          <span class="form-selectgroup-label">{{ WEEKDAY_CN[d-1]|replace('星期', '') }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="edit-plan-per-day">每个学习日看几集</label>
+      <div class="number-input">
+        <button type="button" class="btn num-btn" data-step="-1" aria-label="减少">−</button>
+        <input class="form-control input" id="edit-plan-per-day" type="number" name="episodes_per_day" min="1" max="50" required>
+        <button type="button" class="btn num-btn" data-step="1" aria-label="增加">+</button>
+      </div>
+      <div class="form-hint mt-1">调整只影响今天之后的日历；今天已固定的任务和历史记录不变。</div>
+    </div>
+    <div class="cd-dialog-actions">
+      <button class="btn btn-outline-secondary" type="button" data-close-dialog>取消</button>
+      <button class="btn btn-primary" type="submit">保存调整</button>
+    </div>
+  </form>
+</dialog>
+
+<script id="calendar-data" type="application/json">{{ calendar_data|json_script }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+{% endblock %}

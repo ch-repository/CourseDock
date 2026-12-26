@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, brand_mark %}
+{% block body %}
+{% set nav = active_nav|default('dashboard') %}
+<div class="page">
+  <aside class="navbar navbar-vertical navbar-expand-lg cd-sidebar" aria-label="侧边导航">
+    <div class="container-fluid">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="展开或收起导航">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="navbar-brand navbar-brand-autodark">
+        <a href="{{ url_for('main.dashboard') }}" class="cd-brand" aria-label="自习坞 首页">
+          <span class="cd-brand-mark">{{ brand_mark(34) }}</span>
+          <span class="cd-brand-text"><strong>自习坞</strong></span>
+        </a>
+      </div>
+
+      <nav class="collapse navbar-collapse" id="sidebar-menu" aria-label="主导航">
+        <ul class="navbar-nav pt-lg-2">
+          <li class="nav-section-title">学习</li>
+          <li class="nav-item {{ 'active' if nav == 'dashboard' else '' }}">
+            <a class="nav-link" href="{{ url_for('main.dashboard') }}" {% if nav == 'dashboard' %}aria-current="page"{% endif %}>
+              <span class="nav-link-icon">{{ icon('home', 20) }}</span>
+              <span class="nav-link-title">总览</span>
+            </a>
+          </li>
+          <li class="nav-item {{ 'active' if nav == 'courses' else '' }}">
+            <a class="nav-link" href="{{ url_for('main.courses_page') }}" {% if nav == 'courses' %}aria-current="page"{% endif %}>
+              <span class="nav-link-icon">{{ icon('book', 20) }}</span>
+              <span class="nav-link-title">课程</span>
+            </a>
+          </li>
+          <li class="nav-item {{ 'active' if nav == 'calendar' else '' }}">
+            <a class="nav-link" href="{{ url_for('main.calendar_page') }}" {% if nav == 'calendar' %}aria-current="page"{% endif %}>
+              <span class="nav-link-icon">{{ icon('calendar', 20) }}</span>
+              <span class="nav-link-title">学习日历</span>
+            </a>
+          </li>
+          <li class="nav-section-title">系统</li>
+          <li class="nav-item {{ 'active' if nav == 'settings' else '' }}">
+            <a class="nav-link" href="{{ url_for('main.settings_page') }}" {% if nav == 'settings' %}aria-current="page"{% endif %}>
+              <span class="nav-link-icon">{{ icon('settings', 20) }}</span>
+              <span class="nav-link-title">设置</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="cd-sidebar-foot">
+          <div class="cd-side-today">
+            <span class="text-secondary small">今天</span>
+            <span class="fw-medium small">{{ today|fmt_date }} · {{ today|fmt_weekday(true) }}</span>
+          </div>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-secondary btn-sm w-100" type="submit">{{ icon('logout', 16, 'me-1') }}退出登录</button>
+          </form>
+        </div>
+      </nav>
+    </div>
+  </aside>
+
+  <header class="navbar navbar-expand-md d-print-none cd-topbar">
+    <div class="container-xl">
+      <div class="cd-topbar-title d-flex align-items-center gap-2 min-w-0">
+        <span class="fw-medium text-truncate">{{ page_title|default('总览') }}</span>
+      </div>
+      <div class="navbar-nav flex-row order-md-last align-items-center">
+        <div class="nav-item d-none d-lg-flex align-items-center text-secondary small me-2">
+          {{ icon('calendar', 16) }}
+          <span class="ms-1">{{ today|fmt_date }} · {{ today|fmt_weekday(true) }}</span>
+        </div>
+        <div class="nav-item dropdown">
+          <a href="#" class="nav-link d-flex align-items-center px-2" data-bs-toggle="dropdown" aria-label="账号菜单">
+            <span class="avatar avatar-sm bg-primary-lt text-primary me-2">{{ (current_user.username[:1] if current_user else 'C')|upper }}</span>
+            <span class="d-none d-sm-inline">{{ current_user.username if current_user else '站长' }}</span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <div class="dropdown-header">{{ current_user.username if current_user else '站长' }}</div>
+            <a class="dropdown-item" href="{{ url_for('main.settings_page') }}">{{ icon('settings', 16, 'me-2') }}设置</a>
+            <div class="dropdown-divider"></div>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item text-danger" type="submit">{{ icon('logout', 16, 'me-2') }}退出登录</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-wrapper">
+    <main id="content" class="d-flex flex-column flex-fill {% block page_class %}{% endblock %}">
+      {% include "partials/flashes.html" %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer footer-transparent d-print-none">
+      <div class="container-xl">
+        <div class="text-secondary small text-center">自习坞</div>
+      </div>
+    </footer>
+  </div>
+</div>
+{% endblock %}

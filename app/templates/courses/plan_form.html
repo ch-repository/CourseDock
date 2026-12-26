@@ -1,0 +1,121 @@
+{% extends "app_base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block content %}
+<div class="page-header d-print-none reveal">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm min-w-0">
+        <a class="back-link d-inline-flex align-items-center gap-1 small text-secondary mb-2" href="{{ url_for('main.calendar_page') }}">{{ icon('arrow_left', 15) }} 学习日历</a>
+        <h1 class="page-title">制定学习计划</h1>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    {% if error %}
+    <div class="alert alert-danger d-flex align-items-center gap-2 reveal" role="alert">{{ icon('alert', 18) }}<span>{{ error }}</span></div>
+    {% endif %}
+
+    <div class="row row-cards plan-layout reveal">
+      <div class="col-12 col-lg-8">
+        <form method="post" action="{{ url_for('plans.new_plan') }}" class="card plan-form" id="plan-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="card-body">
+            <div class="mb-4">
+              <div class="form-label mb-2">选择课程</div>
+              <div class="form-selectgroup form-selectgroup-vertical plan-course-options">
+                {% for c in course_options %}
+                <label class="form-selectgroup-item plan-course-option {% if c.ready_count == 0 %}is-disabled{% endif %}">
+                  <input class="form-selectgroup-input" type="radio" name="course_id" value="{{ c.id }}" data-title="{{ c.title }}" data-remaining="{{ c.remaining }}" data-has-plan="{{ '1' if c.current_plan_status else '0' }}" data-plan-status="{{ c.current_plan_status or '' }}" {% if c.id == form.course_id %}checked{% endif %} {% if c.ready_count == 0 %}disabled{% endif %}>
+                  <span class="form-selectgroup-label d-flex align-items-center gap-3">
+                    <span class="form-selectgroup-check flex-shrink-0"></span>
+                    <span class="pco-body flex-fill min-w-0">
+                      <strong class="pco-title d-block text-truncate">{{ c.title }}</strong>
+                      <span class="pco-meta d-block text-secondary">
+                        {% if c.ready_count == 0 %}暂无可用视频{% else %}可学习 {{ c.remaining }} 集{% endif %}
+                        {% if c.current_plan_status %} · 已有{{ '进行中' if c.current_plan_status == 'active' else '暂停中的' }}计划{% endif %}
+                      </span>
+                    </span>
+                  </span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="plan-start-date">开始日期</label>
+                <input class="form-control" id="plan-start-date" type="date" name="start_date" value="{{ form.start_date }}" min="{{ page_data.today }}" required>
+                <div class="form-hint mt-1">创建后，今天的任务立即固定。</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="episodes-per-day">每个学习日看几集</label>
+                <div class="number-input">
+                  <button type="button" class="btn num-btn" data-step="-1" aria-label="减少">−</button>
+                  <input class="form-control input" id="episodes-per-day" type="number" name="episodes_per_day" value="{{ form.episodes_per_day }}" min="1" max="50" required>
+                  <button type="button" class="btn num-btn" data-step="1" aria-label="增加">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <div class="form-label mb-2">每周哪几天学习</div>
+              <div class="weekday-picker form-selectgroup">
+                {% for d in range(1, 8) %}
+                <label class="form-selectgroup-item weekday-chip">
+                  <input class="form-selectgroup-input" type="checkbox" name="weekdays" value="{{ d }}" {% if d|string in form.weekdays %}checked{% endif %}>
+                  <span class="form-selectgroup-label">{{ WEEKDAY_CN[d-1]|replace('星期', '') }}</span>
+                </label>
+                {% endfor %}
+              </div>
+              <div class="weekday-quick d-flex flex-wrap gap-2 mt-2">
+                <button type="button" class="btn btn-ghost btn-sm" data-weekdays="1,2,3,4,5,6,7">每天</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-weekdays="1,2,3,4,5">工作日</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-weekdays="6,7">周末</button>
+              </div>
+            </div>
+
+            <div class="alert alert-warning d-flex align-items-start gap-2 mb-0" id="replace-plan-warning" hidden>
+              {{ icon('alert', 18, 'mt-1') }}<span>这门课程已有一个计划。创建新计划会自动结束当前计划，过去的日历记录仍会保留。</span>
+            </div>
+          </div>
+          <div class="card-footer d-flex flex-wrap gap-2">
+            <button class="btn btn-primary btn-lg" type="submit">{{ icon('calendar', 18, 'me-1') }} 创建计划</button>
+            <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('main.calendar_page') }}">取消</a>
+          </div>
+        </form>
+      </div>
+
+      <aside class="col-12 col-lg-4 plan-side">
+        <div class="card plan-preview" id="plan-preview">
+          <div class="card-header">
+            <h2 class="card-title">{{ icon('calendar', 18, 'me-1') }} 排期预览</h2>
+          </div>
+          <div class="card-body">
+            <p class="plan-preview-empty text-secondary" id="plan-preview-empty">选择课程、开始日期和学习日，这里会显示预计排期。</p>
+            <div id="plan-preview-content" hidden>
+              <div class="pp-course" id="plan-preview-course"></div>
+              <dl class="pp-facts">
+                <div><dt>待学</dt><dd id="plan-preview-remaining"></dd></div>
+                <div><dt>节奏</dt><dd id="plan-preview-pace"></dd></div>
+                <div><dt>需要</dt><dd id="plan-preview-days-count"></dd></div>
+              </dl>
+              <div class="pp-days-wrap">
+                <div class="pp-days-label">接下来</div>
+                <ol class="pp-days" id="plan-preview-days"></ol>
+              </div>
+              <div class="pp-finish" id="plan-preview-finish"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+<script id="plan-page-data" type="application/json">{{ page_data|json_script }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/plan_form.js') }}"></script>
+{% endblock %}

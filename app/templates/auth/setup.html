@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, brand_mark %}
+{% block title %}初始化 · 自习坞{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <main class="auth-main">
+    <div class="auth-main-inner">
+      <span class="cd-brand auth-brand">
+        <span class="cd-brand-mark">{{ brand_mark(38) }}</span>
+        <span class="cd-brand-text"><strong>自习坞</strong></span>
+      </span>
+
+      <div class="card auth-card">
+        <div class="card-body">
+          <h1 class="h3 mb-1">创建站长账号</h1>
+          <p class="text-secondary mb-3">设置一次，之后所有访问都需要登录。</p>
+          {% if error %}
+          <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">{{ icon('alert', 18) }}<span>{{ error }}</span></div>
+          {% endif %}
+          <form method="post" action="{{ url_for('auth.setup') }}" class="form-stack" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+              <label class="form-label" for="setup-username">用户名</label>
+              <input class="form-control" id="setup-username" name="username" value="{{ username }}" required autofocus autocomplete="username" minlength="2" maxlength="32" pattern="[A-Za-z0-9_.\-]{2,32}" title="2–32 位字母、数字、点、下划线或短横线" aria-describedby="setup-username-hint">
+              <div class="form-hint mt-1" id="setup-username-hint">2–32 位字母、数字、点、下划线或短横线</div>
+            </div>
+            <div>
+              <label class="form-label" for="setup-password">密码（至少 8 位）</label>
+              <input class="form-control" id="setup-password" type="password" name="password" required autocomplete="new-password" minlength="8" maxlength="256">
+            </div>
+            <div>
+              <label class="form-label" for="setup-password-confirm">确认密码</label>
+              <input class="form-control" id="setup-password-confirm" type="password" name="password_confirm" required autocomplete="new-password" minlength="8" maxlength="256">
+            </div>
+            {% if needs_code %}
+            <div>
+              <label class="form-label" for="setup-code">初始化口令（SETUP_CODE）</label>
+              <input class="form-control" id="setup-code" type="password" name="setup_code" required autocomplete="off" placeholder="服务器 .env 中配置的初始化口令">
+            </div>
+            {% endif %}
+            <button class="btn btn-primary btn-lg w-100" type="submit">创建账号</button>
+          </form>
+        </div>
+      </div>
+
+      <p class="auth-note text-secondary">{{ icon('shield', 15, 'me-1') }} 密码使用 Argon2id 哈希保存；站点只保留这一个账号，不开放注册。</p>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,593 @@
+/* 自习坞 — 学习日历（月历网格 + 计划侧栏 + 日期详情弹窗） */
+
+.calendar-panel {
+  overflow: hidden;
+}
+
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 1.1rem;
+  border-bottom: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+}
+.cal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.cal-month {
+  min-width: 7.5rem;
+  margin: 0 0.35rem;
+  font-size: 1.08rem;
+  font-weight: 650;
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+.cal-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.7rem;
+  color: var(--tblr-secondary);
+  font-size: 0.74rem;
+}
+.cal-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  white-space: nowrap;
+}
+.lg {
+  display: inline-block;
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 1px solid transparent;
+  border-radius: 0.2rem;
+}
+.lg-done {
+  background: color-mix(in oklab, var(--tblr-success) 16%, transparent);
+  border-color: color-mix(in oklab, var(--tblr-success) 36%, transparent);
+}
+.lg-upcoming {
+  background: color-mix(in oklab, var(--tblr-info) 12%, transparent);
+  border-color: color-mix(in oklab, var(--tblr-info) 28%, transparent);
+}
+.lg-missed {
+  background: color-mix(in oklab, var(--tblr-danger) 13%, transparent);
+  border-color: color-mix(in oklab, var(--tblr-danger) 32%, transparent);
+}
+.lg-rest {
+  background: var(--tblr-bg-surface-secondary, #eef2f6);
+  border-color: var(--tblr-gray-400, #9aa4b2);
+}
+
+.cal-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.cal-weekdays {
+  padding: 0.55rem 0.75rem 0.35rem;
+  color: var(--tblr-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.cal-wd {
+  padding: 0.15rem 0.35rem;
+  text-align: center;
+}
+.cal-days {
+  gap: 5px;
+  padding: 0.15rem 0.75rem 0.8rem;
+}
+
+.cal-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 6.6rem;
+  padding: 0.35rem 0.35rem 0.4rem;
+  color: var(--tblr-body-color);
+  font: inherit;
+  text-align: left;
+  background: var(--tblr-bg-surface);
+  border: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius, 0.5rem);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cal-cell:hover {
+  border-color: color-mix(in oklab, var(--tblr-primary) 55%, var(--tblr-border-color));
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+.cal-cell:focus-visible {
+  outline: 2px solid var(--tblr-primary);
+  outline-offset: 1px;
+}
+.cal-cell.is-outside {
+  color: var(--tblr-secondary);
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.55;
+}
+.cal-cell.is-outside:hover {
+  border-color: var(--tblr-border-color);
+  box-shadow: none;
+}
+.cal-cell.is-rest {
+  background: var(--tblr-bg-surface-secondary, #f4f6f9);
+}
+.cal-cell.is-today {
+  background: color-mix(in oklab, var(--tblr-primary) 5%, var(--tblr-bg-surface));
+  border-color: var(--tblr-primary);
+}
+
+.cal-daynum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.55rem;
+  height: 1.55rem;
+  color: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 50%;
+}
+.cal-cell.is-today .cal-daynum {
+  color: #fff;
+  background: var(--tblr-primary);
+}
+
+.cal-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cal-event {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.1rem 0.3rem;
+  overflow: hidden;
+  color: var(--tblr-body-color);
+  font-size: 0.68rem;
+  line-height: 1.4;
+  background: color-mix(in oklab, var(--tblr-info) 12%, transparent);
+  border-radius: 0.3rem;
+}
+.ev-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ev-count {
+  flex-shrink: 0;
+  color: var(--tblr-secondary);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+}
+.cal-event.ev-done {
+  background: color-mix(in oklab, var(--tblr-success) 15%, transparent);
+}
+.cal-event.ev-done .ev-text {
+  color: color-mix(in oklab, var(--tblr-success) 58%, var(--tblr-body-color));
+}
+.cal-event.ev-missed {
+  background: color-mix(in oklab, var(--tblr-danger) 12%, transparent);
+}
+.cal-event.ev-missed .ev-text {
+  color: color-mix(in oklab, var(--tblr-danger) 62%, var(--tblr-body-color));
+}
+.cal-event.ev-today {
+  background: color-mix(in oklab, var(--tblr-primary) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tblr-primary) 36%, transparent);
+}
+.cal-event.ev-today .ev-text {
+  font-weight: 600;
+}
+
+.cal-more {
+  padding-left: 0.25rem;
+  color: var(--tblr-secondary);
+  font-size: 0.66rem;
+}
+.cal-rest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.1rem;
+  color: var(--tblr-secondary);
+  font-size: 0.62rem;
+  font-weight: 600;
+  background: var(--tblr-bg-surface-secondary, #eef2f6);
+  border-radius: 0.3rem;
+}
+
+/* ---------------------------------------------------------------- plan side cards */
+
+.plan-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.plan-card {
+  overflow: hidden;
+}
+.plan-card > .card-body {
+  padding: 1rem 1.05rem;
+}
+.plan-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.plan-course {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tblr-body-color);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan-course:hover {
+  color: var(--tblr-primary);
+}
+.plan-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.5rem 0 0.7rem;
+  line-height: 1.5;
+}
+.plan-rules > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.plan-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.plan-progress-row .progress-num {
+  min-width: 2.4rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.plan-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 0.6rem;
+  margin-top: 0.4rem;
+  line-height: 1.5;
+}
+.plan-finish {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+.plan-finish.is-complete {
+  color: color-mix(in oklab, var(--tblr-success) 72%, var(--tblr-body-color));
+}
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+}
+.plan-actions form {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- day dialog (generated by calendar.js) */
+
+.day-relation {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.day-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.8rem;
+  color: var(--tblr-secondary);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  border-bottom: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+}
+.day-summary-note {
+  color: var(--tblr-secondary);
+  font-size: 0.78rem;
+}
+
+.day-event {
+  padding: 0.85rem 0.95rem;
+  background: var(--tblr-bg-surface);
+  border: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-lg, 0.75rem);
+}
+.day-event + .day-event {
+  margin-top: 0.75rem;
+}
+.day-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem 0.6rem;
+}
+.day-event-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.day-event-title a {
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.day-event-title a:hover {
+  color: var(--tblr-primary);
+}
+.day-event-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.day-event-meta {
+  margin-top: 0.3rem;
+  color: var(--tblr-secondary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.day-episodes {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  border: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius, 0.5rem);
+}
+.day-ep {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  color: var(--tblr-body-color);
+  font-size: 0.8rem;
+  text-decoration: none;
+  border-top: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+  transition: background-color 0.15s ease;
+}
+.day-ep:first-child {
+  border-top: 0;
+}
+.day-ep:hover {
+  color: var(--tblr-body-color);
+  background: var(--tblr-hover-bg, rgba(0, 0, 0, 0.035));
+}
+.day-ep-index {
+  flex-shrink: 0;
+  color: var(--tblr-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.day-ep-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.day-ep-dur {
+  flex-shrink: 0;
+  color: var(--tblr-secondary);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+.day-ep-state {
+  flex-shrink: 0;
+  padding: 0.05rem 0.38rem;
+  color: var(--tblr-secondary);
+  font-size: 0.66rem;
+  font-weight: 500;
+  background: var(--tblr-bg-surface-secondary, #eef2f6);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.day-ep.is-done .day-ep-index {
+  color: var(--tblr-success);
+}
+.day-ep.is-done .day-ep-state {
+  color: color-mix(in oklab, var(--tblr-success) 72%, var(--tblr-body-color));
+  background: color-mix(in oklab, var(--tblr-success) 14%, transparent);
+}
+.day-ep.is-done .day-ep-title {
+  color: var(--tblr-secondary);
+}
+.day-ep.is-skipped {
+  opacity: 0.62;
+}
+.day-ep.is-missed .day-ep-state {
+  color: color-mix(in oklab, var(--tblr-danger) 72%, var(--tblr-body-color));
+  background: color-mix(in oklab, var(--tblr-danger) 13%, transparent);
+}
+.day-ep.is-late .day-ep-state {
+  color: color-mix(in oklab, var(--tblr-warning) 46%, var(--tblr-body-color));
+  background: color-mix(in oklab, var(--tblr-warning) 20%, transparent);
+}
+
+.day-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+.day-event-actions form {
+  margin: 0;
+}
+
+.day-rest-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.day-rest-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+  border: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+}
+.day-rest-option form {
+  margin: 0;
+}
+.day-rest-name {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.day-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.6rem;
+  color: var(--tblr-secondary);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  background: var(--tblr-bg-surface-secondary, #f4f6f9);
+  border-radius: var(--tblr-border-radius, 0.5rem);
+}
+.day-note-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.05rem;
+  color: #fff;
+  font-size: 0.66rem;
+  font-style: normal;
+  font-weight: 700;
+  background: var(--tblr-primary);
+  border-radius: 50%;
+  text-transform: uppercase;
+}
+
+.day-empty {
+  padding: 1.75rem 1rem;
+  color: var(--tblr-secondary);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.edit-plan-course {
+  margin: 0 0 0.9rem;
+  padding: 0.55rem 0.7rem;
+  color: color-mix(in oklab, var(--tblr-primary) 72%, var(--tblr-body-color));
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.5;
+  background: color-mix(in oklab, var(--tblr-primary) 8%, transparent);
+  border-radius: var(--tblr-border-radius, 0.5rem);
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 767.98px) {
+  .cal-toolbar {
+    padding: 0.7rem 0.8rem;
+  }
+  .cal-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cal-grid {
+    min-width: 640px;
+  }
+  .cal-weekdays {
+    padding-inline: 0.55rem;
+  }
+  .cal-days {
+    padding: 0.1rem 0.55rem 0.65rem;
+  }
+  .cal-cell {
+    min-height: 5.6rem;
+  }
+  .cal-legend {
+    font-size: 0.68rem;
+    gap: 0.2rem 0.5rem;
+  }
+  .day-event {
+    padding: 0.75rem 0.8rem;
+  }
+  .day-ep {
+    flex-wrap: wrap;
+  }
+  .day-ep-title {
+    flex-basis: 60%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-cell,
+  .day-ep {
+    transition: none;
+  }
+}

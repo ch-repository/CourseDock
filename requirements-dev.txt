@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+static-ffmpeg==3.0
+waitress==3.0.2

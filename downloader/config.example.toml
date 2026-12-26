@@ -1,0 +1,39 @@
+# CourseDock 下载脚本配置示例
+# 复制为同目录下的 config.toml 后按需修改；也可以用环境变量或命令行参数覆盖。
+# 注意：config.toml 可能包含上传 Token 或 Cookie 路径，请不要提交到公开仓库。
+
+[server]
+# 你的学习站地址（不要以 / 结尾）。也可用环境变量 COURSEDOCK_URL。
+url = "https://study.example.com"
+# 上传 Token：在网站“设置”页创建（只显示一次）。推荐留空并改用环境变量 COURSEDOCK_TOKEN。
+token = ""
+
+[download]
+# 下载根目录。每门课程会在其中建立单独的子目录（含 .coursedock/manifest.json）。
+output_dir = "./downloads"
+# 清晰度上限：在该清晰度以内选择最佳视频流（默认 1080，即 1080p）。
+max_height = 1080
+# 最低可接受清晰度（默认 720）。低于它会报错并提示登录/提供 Cookie，而不是静默降级到 480p。
+# 如果视频本身只有低清晰度，可显式运行 --allow-low-quality，或把这里改成 0。
+min_height = 720
+# 每集最多尝试次数（含首次），网络或临时错误会自动重试并退避。
+retries = 3
+# Cookie 二选一（都需要你拥有对应账号的观看权限；不要使用来路不明的 Cookie）：
+# 1) 从本机浏览器读取 Cookie，例如 "edge"、"chrome"、"firefox"、"chrome:Default"
+cookies_from_browser = ""
+# 2) 或者使用导出的 Netscape 格式 Cookie 文件路径
+cookies_file = ""
+# yt-dlp 并发分片数
+concurrent_fragments = 4
+
+[media]
+# 包含 ffmpeg 和 ffprobe 的目录。留空时依次尝试 PATH 和当前 Python 环境里的 static_ffmpeg。
+ffmpeg_dir = ""
+
+[upload]
+# upload 命令等待服务器处理（转码/生成封面）的最长秒数；也可用 --no-wait 不等待。
+wait_timeout = 300
+
+[advanced]
+# 自定义 yt-dlp 可执行文件或 yt_dlp 模块路径；留空则使用当前 Python 环境里的 yt-dlp。
+yt_dlp_path = ""

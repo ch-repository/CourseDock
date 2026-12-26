@@ -1,0 +1,196 @@
+{% extends "app_base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block content %}
+<div class="page-header d-print-none reveal">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm">
+        <div class="d-flex flex-wrap align-items-baseline gap-2">
+          <h1 class="page-title">今天学什么</h1>
+          <span class="text-secondary">{{ today|fmt_date_full }}</span>
+        </div>
+      </div>
+      <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
+        <div class="btn-list">
+          <a class="btn btn-outline-secondary" href="{{ url_for('main.calendar_page') }}">{{ icon('calendar', 17, 'me-1') }}学习日历</a>
+          <a class="btn btn-primary" href="{{ url_for('plans.new_plan') }}">{{ icon('plus', 17, 'me-1') }}新建计划</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-deck row-cards mb-4 reveal">
+      <div class="col-6 col-xl-3">
+        <div class="card stat-card">
+          <div class="card-body">
+            <div class="stat-label">今日任务</div>
+            <div class="stat-value">{{ stats.today_done }}<span class="stat-dim"> / {{ stats.today_total }} 集</span></div>
+            <div class="stat-note">
+              {% if stats.today_pending %}还有 {{ stats.today_pending }} 集待学 · 约 {{ stats.today_duration|fmt_duration_cn }}
+              {% elif stats.today_total %}今日任务全部完成
+              {% else %}今天没有排课{% endif %}
+            </div>
+            {% if stats.today_total %}
+            <div class="progress progress-sm stat-progress"><div class="progress-bar" style="width: {{ (stats.today_done / stats.today_total * 100)|round(0) }}%"></div></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="card stat-card">
+          <div class="card-body">
+            <div class="stat-label">我的课程</div>
+            <div class="stat-value">{{ stats.course_count }}<span class="stat-dim"> 门</span></div>
+            <div class="stat-note">
+              {% if stats.active_plan_count %}{{ stats.active_plan_count }} 个进行中的计划{% else %}还没有进行中的计划{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="card stat-card">
+          <div class="card-body">
+            <div class="stat-label">已完成</div>
+            <div class="stat-value">{{ stats.completed_total }}<span class="stat-dim"> / {{ stats.ready_total }} 集</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="card stat-card">
+          <div class="card-body">
+            <div class="stat-label">累计观看</div>
+            <div class="stat-value stat-value-text">{{ stats.watched_seconds|fmt_duration_cn }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="mb-4 reveal">
+      <div class="d-flex align-items-end justify-content-between gap-2 mb-3">
+        <h2 class="h3 mb-0">今日学习</h2>
+      </div>
+
+      {% if entries %}
+      <div class="row row-deck row-cards today-grid">
+        {% for entry in entries %}
+        <div class="col-12 col-lg-6">
+          <article class="card today-card {% if entry.status == 'done' %}is-done{% endif %}">
+            <div class="card-header today-card-head">
+              <div class="today-course">
+                <a class="course-kicker" href="{{ url_for('courses.study_page', course_id=entry.course_id) }}">{{ entry.course_title }}</a>
+              </div>
+              <span class="pill pill-{{ 'done' if entry.status == 'done' else 'today' }} ms-auto">
+                {% if entry.status == 'done' %}{{ icon('check', 13) }} 今日已完成{% else %}待学 {{ entry.pending_count }} 集{% endif %}
+              </span>
+            </div>
+            <div class="card-body">
+              <div class="today-range text-secondary small">
+                {{ entry.range_label }}
+                <span class="dot-sep">·</span>
+                {% if entry.pending_count %}约 {{ entry.pending_duration|fmt_duration_cn }}{% else %}共 {{ entry.total_duration|fmt_duration_cn }}{% endif %}
+                {% if entry.source == 'manual' %}<span class="dot-sep">·</span><span>今日加餐</span>{% endif %}
+              </div>
+              <ul class="today-episodes">
+                {% for ep in entry.episodes %}
+                <li class="te-item te-{{ ep.status }}">
+                  <span class="te-index">{{ "%02d"|format(ep.index or loop.index) }}</span>
+                  <span class="te-main">
+                    <span class="te-title">{{ ep.title }}</span>
+                    <span class="te-meta">{{ ep.duration|fmt_duration }}</span>
+                  </span>
+                  {% if ep.status == 'done' %}
+                  <span class="te-check" role="img" aria-label="已完成" title="已完成">{{ icon('check', 15) }}</span>
+                  {% elif ep.status == 'skipped' %}
+                  <span class="te-skip">已跳过</span>
+                  {% else %}
+                  <a class="te-go" href="{{ url_for('courses.study_page', course_id=entry.course_id, ep=ep.id) }}" aria-label="开始学习 {{ ep.title }}" title="开始学习">{{ icon('play', 13) }}</a>
+                  {% endif %}
+                </li>
+                {% endfor %}
+              </ul>
+            </div>
+            <div class="card-footer today-card-foot">
+              <a class="btn {{ 'btn-outline-secondary' if entry.status == 'done' else 'btn-primary' }} btn-sm" href="{{ entry.link }}">
+                {{ icon('play', 15, 'me-1') }} {% if entry.status == 'done' %}再看一遍{% else %}开始学习{% endif %}
+              </a>
+              <form method="post" action="{{ url_for('plans.add_extra', plan_id=entry.plan_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="/">
+                <input type="hidden" name="count" value="{{ 1 if entry.source == 'manual' else '' }}">
+                <button class="btn btn-ghost btn-sm" type="submit">{{ icon('plus', 15, 'me-1') }} 再学几集</button>
+              </form>
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      {% elif stats.active_plan_count == 0 %}
+      <div class="card">
+        <div class="card-body">
+          <div class="empty">
+            <div class="empty-icon"><span class="avatar avatar-lg bg-primary-lt text-primary">{{ icon('calendar', 28) }}</span></div>
+            <p class="empty-title h3">还没有进行中的学习计划</p>
+            <p class="empty-subtitle text-secondary">{% if cards %}选一门课程，设定每天的学习集数，日历会自动排期。{% else %}先创建一门课程并上传视频，再为它制定计划。{% endif %}</p>
+            <div class="empty-action">
+              {% if cards %}
+              <a class="btn btn-primary" href="{{ url_for('plans.new_plan') }}">{{ icon('plus', 16, 'me-1') }}新建计划</a>
+              {% else %}
+              <a class="btn btn-primary" href="{{ url_for('main.courses_page') }}#create">{{ icon('plus', 16, 'me-1') }}新建课程</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="card">
+        <div class="card-body">
+          <div class="empty">
+            <div class="empty-icon"><span class="avatar avatar-lg bg-azure-lt text-azure">{{ icon('calendar', 28) }}</span></div>
+            <p class="empty-title h3">今天没有学习任务</p>
+            <p class="empty-subtitle text-secondary">今天是休息日，或今天不在计划的学习日。</p>
+            <div class="empty-action">
+              <a class="btn btn-primary" href="{{ url_for('main.calendar_page') }}">{{ icon('calendar', 16, 'me-1') }}查看学习日历</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="reveal">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="h3 mb-0">我的课程</h2>
+        {% if cards %}
+        <div class="d-flex align-items-center gap-2">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('main.courses_page') }}">查看全部 {{ icon('arrow_right', 14, 'ms-1') }}</a>
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.courses_page') }}#create">{{ icon('plus', 15, 'me-1') }} 新建课程</a>
+        </div>
+        {% endif %}
+      </div>
+      {% if cards %}
+      <div class="row row-deck row-cards course-grid">
+        {% for card in cards[:6] %}
+          {% include "courses/_card.html" %}
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card">
+        <div class="card-body">
+          <div class="empty">
+            <div class="empty-icon"><span class="avatar avatar-lg bg-azure-lt text-azure">{{ icon('book', 28) }}</span></div>
+            <p class="empty-title h3">还没有课程</p>
+            <p class="empty-subtitle text-secondary">创建课程并上传视频，或用下载器整套导入。</p>
+            <div class="empty-action">
+              <a class="btn btn-primary" href="{{ url_for('main.courses_page') }}#create">{{ icon('plus', 16, 'me-1') }}新建课程</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

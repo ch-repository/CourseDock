@@ -1,0 +1,29 @@
+# 本地环境、密钥与数据
+.venv/
+.env
+data/
+uploads/
+media/
+backups/
+.scratch/
+
+# 下载脚本的本地文件
+downloader/config.toml
+downloader/downloads/
+downloads/
+cookies*.txt
+*.cookies.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

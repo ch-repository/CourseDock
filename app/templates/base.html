@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN" data-bs-navbar-position="combined">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#066fd1">
+  <title>{% block title %}{{ page_title|default('自习坞') }} · 自习坞{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/tabler/tabler.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block styles %}{% endblock %}
+</head>
+<body class="{{ body_class|default('') }}">
+  {% block body %}{% endblock %}
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+  <script src="{{ url_for('static', filename='vendor/tabler/tabler.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

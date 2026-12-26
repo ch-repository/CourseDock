@@ -1,0 +1,212 @@
+{% extends "app_base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/study.css') }}">{% endblock %}
+{% block page_class %}study-page{% endblock %}
+{% block content %}
+<div class="page-header d-print-none reveal study-top">
+  <div class="container-xl">
+    <div class="row g-2 align-items-start">
+      <div class="col-12 col-sm min-w-0">
+        <a class="back-link d-inline-flex align-items-center gap-1 small text-secondary mb-2" href="{{ url_for('main.courses_page') }}">{{ icon('arrow_left', 15) }} 全部课程</a>
+        <h1 class="page-title text-break">{{ course.title }}</h1>
+        <div class="study-stats d-flex align-items-center flex-wrap gap-3 mt-2">
+          <div class="study-progress d-flex align-items-center gap-2">
+            <div class="progress progress-sm study-progress-bar"><div class="progress-bar" id="course-progress-fill" style="width: {{ detail.summary.percent }}%"></div></div>
+            <span class="progress-num small fw-medium" id="course-progress-text">{{ detail.summary.percent }}%</span>
+          </div>
+          <span class="study-meta text-secondary small" id="course-summary-text">已完成 {{ detail.summary.completed_count }}/{{ detail.summary.ready_count }} 集</span>
+        </div>
+      </div>
+      <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
+        <div class="btn-list">
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('courses.manage_page', course_id=course.id) }}">{{ icon('settings', 15, 'me-1') }} 管理课程</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="plan-strip mt-3">
+      {% if plan_info %}
+      <div class="plan-mini-card card">
+        <div class="card-body">
+          <div class="pmc-top d-flex flex-wrap align-items-center gap-2">
+            <span class="plan-tag d-inline-flex align-items-center gap-1">{{ icon('calendar', 15) }} 学习计划 · {{ plan_info.status_label }}</span>
+            <a class="text-link small ms-auto" href="{{ plan_info.calendar_link }}">查看日历 {{ icon('arrow_right', 14, 'ms-1') }}</a>
+          </div>
+          <div class="pmc-text text-secondary small mt-1">
+            {% set schedule_text = ('每天 ' ~ plan_info.episodes_per_day ~ ' 集') if plan_info.weekdays_label == '每天' else (plan_info.weekdays_label ~ '，每天 ' ~ plan_info.episodes_per_day ~ ' 集') %}
+            {% if plan_info.status == 'paused' %}
+            计划已暂停，恢复后会重新生成每日安排。
+            {% elif plan_info.today %}
+              今日计划 <strong>{{ plan_info.today.range_label }}</strong> ·
+              {% if plan_info.today.pending_count %}还有 {{ plan_info.today.pending_count }} 集待学，约 {{ plan_info.today.pending_duration|fmt_duration_cn }}{% else %}今日任务已全部完成{% endif %}
+            {% elif plan_info.start_date > today.isoformat() %}
+            计划将于 {{ plan_info.start_date|fmt_date }} 开始 · {{ schedule_text }}
+            {% else %}
+            今天没有学习任务 · {{ schedule_text }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="plan-mini-card plan-mini-empty card">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2">
+          <span class="pmc-empty-text text-secondary small d-inline-flex align-items-center gap-1">{{ icon('calendar', 16) }} 还没有学习计划</span>
+          <a class="btn btn-outline-secondary btn-sm ms-auto" href="{{ url_for('plans.new_plan', course_id=course.id) }}">制定学习计划</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    {% if episodes %}
+    <div class="study-layout row g-3 g-lg-4 reveal">
+      <section class="player-column col-12 col-xl-8">
+        <div class="player-shell" id="player-shell" tabindex="0" aria-label="视频播放器">
+          <video id="video" class="player-video" playsinline preload="metadata" {% if initial_episode.poster_url %}poster="{{ initial_episode.poster_url }}"{% endif %}></video>
+
+          <div class="player-loading" id="player-loading" hidden>
+            <span class="spinner"></span><span>正在加载视频…</span>
+          </div>
+
+          <button class="player-big-play" id="player-big-play" type="button" aria-label="播放">{{ icon('play', 34) }}</button>
+
+          <div class="player-topline" id="player-topline">
+            <span class="player-now" id="player-now-title">第 {{ initial_episode.index }} 集 · {{ initial_episode.title }}</span>
+          </div>
+
+          <div class="player-resume" id="player-resume" hidden></div>
+
+          <div class="player-error" id="player-error" hidden>
+            {{ icon('alert', 26) }}
+            <strong>视频加载失败</strong>
+            <span id="player-error-text">请检查网络连接后重试。</span>
+            <button type="button" class="btn btn-ghost-light btn-sm" id="btn-player-retry">{{ icon('refresh', 15, 'me-1') }} 重新加载</button>
+          </div>
+
+          <div class="player-endcard" id="player-endcard" hidden>
+            <h3 id="endcard-title">已看完这一集</h3>
+            <p id="endcard-note"></p>
+            <div class="endcard-actions">
+              <button type="button" class="btn btn-ghost-light" id="btn-replay">{{ icon('refresh', 16, 'me-1') }} 重看本集</button>
+              <button type="button" class="btn btn-primary" id="btn-next-episode">下一集 {{ icon('arrow_right', 16, 'ms-1') }}</button>
+            </div>
+          </div>
+
+          <div class="player-controls" id="player-controls">
+            <div class="pc-progress" id="pc-progress" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+              <div class="pc-track">
+                <div class="pc-buffered" id="pc-buffered"></div>
+                <div class="pc-played" id="pc-played"></div>
+                <div class="pc-thumb" id="pc-thumb"></div>
+              </div>
+              <div class="pc-tooltip" id="pc-tooltip" hidden>00:00</div>
+            </div>
+            <div class="pc-row">
+              <div class="pc-left">
+                <button type="button" class="pc-btn pc-btn-main" id="pc-play" aria-label="播放" title="播放/暂停 (空格)">
+                  <span id="pc-play-icon">{{ icon('play', 21) }}</span>
+                </button>
+                <button type="button" class="pc-btn" id="pc-back" aria-label="后退 10 秒" title="后退 10 秒 (←)">{{ icon('rewind', 19) }}</button>
+                <button type="button" class="pc-btn" id="pc-forward" aria-label="前进 10 秒" title="前进 10 秒 (→)">{{ icon('forward', 19) }}</button>
+                <button type="button" class="pc-btn pc-volume" id="pc-mute" aria-label="静音" title="静音 (M)">
+                  <span id="pc-volume-icon">{{ icon('volume', 19) }}</span>
+                </button>
+                <span class="pc-time"><span id="pc-current">00:00</span><span class="pc-sep">/</span><span id="pc-duration">00:00</span></span>
+              </div>
+              <div class="pc-right">
+                <div class="pc-speed-wrap">
+                  <button type="button" class="pc-btn pc-speed-btn" id="pc-speed-btn" aria-haspopup="true" aria-expanded="false" title="播放速度">1.0×</button>
+                  <div class="pc-speed-menu" id="pc-speed-menu" hidden>
+                    {% for speed in ['0.75', '1', '1.25', '1.5', '1.75', '2'] %}
+                    <button type="button" class="pc-speed-item {% if speed == '1' %}is-active{% endif %}" data-speed="{{ speed }}">{{ speed }}×</button>
+                    {% endfor %}
+                  </div>
+                </div>
+                <button type="button" class="pc-btn" id="pc-fullscreen" aria-label="全屏" title="全屏 (F)">{{ icon('fullscreen', 19) }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card episode-panel mt-4">
+          <div class="card-body">
+            <div class="episode-heading">
+              <div class="episode-heading-main">
+                <h2 id="episode-title">{{ initial_episode.title }}</h2>
+                <p class="episode-index text-secondary" id="episode-kicker">第 {{ initial_episode.index }} 集 / 共 {{ episodes|length }} 集</p>
+              </div>
+              <div class="episode-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-complete"></button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-skip"></button>
+              </div>
+            </div>
+            <p class="episode-desc" id="episode-desc" {% if not initial_episode.description %}hidden{% endif %}>{{ initial_episode.description }}</p>
+            <div class="episode-help">
+              <span><kbd>空格</kbd> 播放 / 暂停</span>
+              <span><kbd>←</kbd><kbd>→</kbd> 快退 / 快进 10 秒</span>
+              <span><kbd>F</kbd> 全屏</span>
+              <span class="autosave-note">{{ icon('check_circle', 14) }} 进度自动保存</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="playlist-panel col-12 col-xl-4">
+        <div class="card playlist-card">
+          <div class="card-header">
+            <h2 class="card-title h3 mb-0">课程目录</h2>
+            <div class="card-actions">
+              <span class="text-secondary small">{{ episodes|length }} 集</span>
+            </div>
+          </div>
+          <div class="playlist list-group list-group-flush" id="playlist">
+            {% for ep in episodes %}
+            <button type="button" class="pl-item list-group-item list-group-item-action {% if ep.id == initial_id %}is-active{% endif %}" data-episode-id="{{ ep.id }}">
+              <span class="pl-num">{{ "%02d"|format(ep.index) }}</span>
+              <span class="pl-main">
+                <span class="pl-title">{{ ep.title }}</span>
+                <span class="pl-meta">{{ ep.duration|fmt_duration }}{% if ep.completed %} · 已完成{% elif ep.skipped %} · 已跳过{% endif %}</span>
+                <span class="pl-progress"><span style="width: {{ (ep.ratio * 100)|round(1) }}%"></span></span>
+              </span>
+              <span class="pl-state">
+                {% if ep.completed %}{{ icon('check_circle', 18) }}{% elif ep.skipped %}<span class="pl-skip">跳过</span>{% else %}{{ icon('play', 13) }}{% endif %}
+              </span>
+            </button>
+            {% endfor %}
+          </div>
+          {% if detail.summary.processing_count or detail.summary.failed_count %}
+          <div class="card-footer">
+            <a class="playlist-note small text-secondary d-inline-flex align-items-center gap-1" href="{{ url_for('courses.manage_page', course_id=course.id) }}">
+              {{ icon('info', 14) }} 另有 {{ detail.summary.processing_count + detail.summary.failed_count }} 集尚不可播放，去管理页处理
+            </a>
+          </div>
+          {% endif %}
+        </div>
+      </aside>
+    </div>
+    {% else %}
+    <div class="card reveal">
+      <div class="card-body">
+        <div class="empty">
+          <div class="empty-icon"><span class="avatar avatar-lg bg-azure-lt text-azure">{{ icon('upload', 30) }}</span></div>
+          <p class="empty-title h3">还没有可播放的视频</p>
+          <p class="empty-subtitle text-secondary">上传视频或使用下载器导入后，会自动处理为可在线播放的格式。</p>
+          <div class="empty-action">
+            <a class="btn btn-primary" href="{{ url_for('courses.manage_page', course_id=course.id) }}">{{ icon('upload', 16, 'me-1') }} 去上传视频</a>
+            <a class="btn btn-outline-secondary ms-2" href="{{ url_for('main.courses_page') }}">返回课程列表</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script id="study-data" type="application/json">{{ study_data|json_script }}</script>
+{% endblock %}
+{% block scripts %}
+{% if episodes %}<script src="{{ url_for('static', filename='js/study.js') }}"></script>{% endif %}
+{% endblock %}

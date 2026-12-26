@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, brand_mark %}
+{% block title %}登录 · 自习坞{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <main class="auth-main">
+    <div class="auth-main-inner">
+      <a class="cd-brand auth-brand" href="{{ url_for('auth.login') }}">
+        <span class="cd-brand-mark">{{ brand_mark(38) }}</span>
+        <span class="cd-brand-text"><strong>自习坞</strong></span>
+      </a>
+
+      <div class="card auth-card">
+        <div class="card-body">
+          <h1 class="h3 mb-3">登录</h1>
+          {% if error %}
+          <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">{{ icon('alert', 18) }}<span>{{ error }}</span></div>
+          {% endif %}
+          <form method="post" action="{{ url_for('auth.login') }}" class="form-stack" autocomplete="on">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ next }}">
+            <div>
+              <label class="form-label" for="login-username">用户名</label>
+              <input class="form-control" id="login-username" name="username" value="{{ username }}" required autofocus autocomplete="username" maxlength="32">
+            </div>
+            <div>
+              <label class="form-label" for="login-password">密码</label>
+              <input class="form-control" id="login-password" type="password" name="password" required autocomplete="current-password">
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="login-remember" name="remember" value="1" checked>
+              <label class="form-check-label" for="login-remember">在此设备上保持登录 30 天</label>
+            </div>
+            <button class="btn btn-primary btn-lg w-100" type="submit">登录</button>
+          </form>
+        </div>
+      </div>
+
+      <p class="auth-note text-secondary">{{ icon('shield', 15, 'me-1') }} 仅限本人使用。连续输错 {{ max_failures }} 次，将暂停登录 {{ window_minutes }} 分钟。</p>
+    </div>
+  </main>
+</div>
+{% endblock %}
