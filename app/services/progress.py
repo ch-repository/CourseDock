@@ -8,10 +8,54 @@ from ..timeutil import now_iso
 COMPLETE_RATIO = 0.9
 NEAR_END_SECONDS = 60
 NEAR_END_MIN_RATIO = 0.8
+MAX_WATCH_REPORT_SECONDS = 300.0
 
 
 class ProgressError(ValueError):
     pass
+
+
+def parse_watch_seconds(value) -> float:
+    if value is None:
+        return 0.0
+    if isinstance(value, bool):
+        raise ProgressError("观看时长无效")
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        raise ProgressError("观看时长无效")
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ProgressError("观看时长无效")
+    return min(seconds, MAX_WATCH_REPORT_SECONDS)
+
+
+def _day_key(day) -> str:
+    return day.isoformat() if hasattr(day, "isoformat") else str(day)
+
+
+def add_watch_seconds(conn, user_id: int, day, seconds: float) -> None:
+    if seconds <= 0:
+        return
+    now = now_iso()
+    with transaction(conn):
+        conn.execute(
+            """
+            INSERT INTO watch_daily (user_id, day, seconds, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id, day) DO UPDATE SET
+                seconds = watch_daily.seconds + excluded.seconds,
+                updated_at = excluded.updated_at
+            """,
+            (int(user_id), _day_key(day), float(seconds), now),
+        )
+
+
+def get_watch_seconds(conn, user_id: int, day) -> float:
+    row = conn.execute(
+        "SELECT seconds FROM watch_daily WHERE user_id = ? AND day = ?",
+        (int(user_id), _day_key(day)),
+    ).fetchone()
+    return float(row["seconds"] or 0) if row is not None else 0.0
 
 
 def _progress_dict(row) -> dict:

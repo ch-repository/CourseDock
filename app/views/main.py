@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, g, jsonify, redirect, render_template, request, url_for
 
 from ..db import get_db
-from ..services import courses, plans, reminders
+from ..services import courses, plans, progress, reminders
 from ..timeutil import local_today, now_iso
 from . import get_cfg, login_required
 
@@ -32,6 +32,7 @@ def dashboard():
         "ready_total": sum(c["summary"]["ready_count"] for c in cards),
         "completed_total": sum(c["summary"]["completed_count"] for c in cards),
         "watched_seconds": sum(c["summary"]["watched_seconds"] for c in cards),
+        "today_watched_seconds": progress.get_watch_seconds(conn, g.user["id"], today),
         "today_total": sum(e["total_count"] for e in entries),
         "today_done": sum(e["done_count"] for e in entries),
         "today_pending": sum(e["pending_count"] for e in entries),

@@ -225,11 +225,16 @@ def episode_progress(episode_id: int):
         return api_error("播放位置无效")
     before = progress_service.get_progress(conn, episode_id)
     try:
+        watched = progress_service.parse_watch_seconds(data.get("watched"))
         updated = progress_service.record_progress(
             conn, episode_id, data.get("position"), ended=bool(data.get("ended"))
         )
     except progress_service.ProgressError as exc:
         return api_error(str(exc), 400)
+    if watched > 0:
+        progress_service.add_watch_seconds(
+            conn, g.user["id"], local_today(get_cfg().TIMEZONE), watched
+        )
     summary = _summary(conn, episode["course_id"])
     return jsonify(
         {

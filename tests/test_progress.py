@@ -8,6 +8,7 @@ import pytest
 
 from app.db import connect_db, transaction
 from app.services import courses, progress as progress_service
+from app.timeutil import local_today
 from tests.util import (
     csrf_of,
     insert_course,
@@ -269,3 +270,58 @@ def test_progress_api_csrf_persistence_and_beacon(env):
     assert study["summary"]["completed_count"] == 2
     assert study["summary"]["skipped_count"] == 1
     assert study["initial_episode_id"] == ep2  # no unfinished episodes remain -> resume picks the skipped/unfinished one
+
+
+def test_watch_time_today_accumulates_and_shows_on_dashboard(env):
+    app, conn = env
+    cfg = app.extensions["coursedock_config"]
+    course_id, ids = insert_course_with_episodes(conn, n=2, durations=[1000, 600])
+    ep1, ep2 = ids
+    today = local_today(cfg.TIMEZONE)
+    assert progress_service.get_watch_seconds(conn, 1, today) == 0
+
+    client = login_client(app)
+    csrf = csrf_of(client)
+
+    resp = client.post(
+        f"/api/episodes/{ep1}/progress",
+        json={"position": 30, "watched": 12},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert resp.status_code == 200
+    assert progress_service.get_watch_seconds(conn, 1, today) == pytest.approx(12)
+
+    # sendBeacon style payload (csrf inside JSON) also counts
+    resp = client.post(f"/api/episodes/{ep2}/progress", json={"position": 20, "watched": 48, "csrf_token": csrf})
+    assert resp.status_code == 200
+    assert progress_service.get_watch_seconds(conn, 1, today) == pytest.approx(60)
+
+    # progress without watched keeps the total unchanged
+    resp = client.post(f"/api/episodes/{ep1}/progress", json={"position": 40}, headers={"X-CSRF-Token": csrf})
+    assert resp.status_code == 200
+    assert progress_service.get_watch_seconds(conn, 1, today) == pytest.approx(60)
+
+    # invalid watched is rejected and does not change saved progress
+    for bad in (-5, "x", True):
+        resp = client.post(
+            f"/api/episodes/{ep1}/progress",
+            json={"position": 500, "watched": bad},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert resp.status_code == 400
+    assert progress_service.get_progress(conn, ep1)["position_seconds"] == 40
+
+    # a single report is clamped to the per-report cap
+    resp = client.post(
+        f"/api/episodes/{ep1}/progress",
+        json={"position": 50, "watched": 100000},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert resp.status_code == 200
+    assert progress_service.get_watch_seconds(conn, 1, today) == pytest.approx(
+        60 + progress_service.MAX_WATCH_REPORT_SECONDS
+    )
+
+    page = client.get("/").get_data(as_text=True)
+    assert "今日观看" in page
+    assert "6 分钟" in page

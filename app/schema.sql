@@ -113,6 +113,14 @@ CREATE TABLE IF NOT EXISTS progress (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS watch_daily (
+    user_id INTEGER NOT NULL DEFAULT 1,
+    day TEXT NOT NULL,
+    seconds REAL NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, day)
+);
+
 CREATE TABLE IF NOT EXISTS upload_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,

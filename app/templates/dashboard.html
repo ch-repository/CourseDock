@@ -23,7 +23,7 @@
 <div class="page-body">
   <div class="container-xl">
     <div class="row row-deck row-cards mb-4 reveal">
-      <div class="col-6 col-xl-3">
+      <div class="col-6 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">今日任务</div>
@@ -39,7 +39,15 @@
           </div>
         </div>
       </div>
-      <div class="col-6 col-xl-3">
+      <div class="col-6 col-xl">
+        <div class="card stat-card">
+          <div class="card-body">
+            <div class="stat-label">今日观看</div>
+            <div class="stat-value stat-value-text">{{ stats.today_watched_seconds|fmt_duration_cn }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">我的课程</div>
@@ -50,7 +58,7 @@
           </div>
         </div>
       </div>
-      <div class="col-6 col-xl-3">
+      <div class="col-6 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">已完成</div>
@@ -58,7 +66,7 @@
           </div>
         </div>
       </div>
-      <div class="col-6 col-xl-3">
+      <div class="col-6 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">累计观看</div>

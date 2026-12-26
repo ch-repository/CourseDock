@@ -72,7 +72,9 @@
     lastSaveAt: 0,
     idleTimer: 0,
     resumeTimer: 0,
-    seekSaveTimer: 0
+    seekSaveTimer: 0,
+    watchPending: 0,
+    watchLastT: null
   };
 
   let dragState = null;
@@ -289,6 +291,25 @@
 
   /* ---------------------------------------------------------------- saving */
 
+  function trackWatchTime() {
+    const t = Number.isFinite(video.currentTime) ? video.currentTime : null;
+    const playing = !video.paused && !video.ended && !state.ended && !state.loading;
+    if (t !== null && playing && state.watchLastT !== null) {
+      const rate = Number(video.playbackRate) || 1;
+      const delta = t - state.watchLastT;
+      if (delta > 0 && delta <= Math.max(2.5, 3 * rate)) {
+        state.watchPending += delta / rate;
+      }
+    }
+    state.watchLastT = playing ? t : null;
+  }
+
+  function takeWatchPending() {
+    const seconds = Math.round(state.watchPending * 10) / 10;
+    state.watchPending = 0;
+    return seconds;
+  }
+
   function saveProgress(options) {
     const opts = options || {};
     const ep = currentEpisode();
@@ -297,13 +318,17 @@
     const epId = ep.id;
     let position = opts.ended ? (effectiveDuration() || video.currentTime || 0) : (Number.isFinite(video.currentTime) ? video.currentTime : 0);
     position = Math.max(0, Number(position) || 0);
+    const watched = takeWatchPending();
     const payload = { position: position };
     if (opts.ended) payload.ended = true;
+    if (watched > 0) payload.watched = watched;
     state.lastSaveAt = Date.now();
+    let accepted = false;
 
     const request = CD.api('/api/episodes/' + epId + '/progress', { method: 'POST', json: payload })
       .then(function (res) {
         if (res) {
+          accepted = true;
           applyProgress(epId, res.progress);
           if (res.summary) applySummary(res.summary);
           if (res.just_completed && !opts.silent) CD.toast('这一集已标记为完成', 'success');
@@ -311,6 +336,7 @@
         return res;
       })
       .catch(function (err) {
+        if (watched > 0 && !accepted) state.watchPending += watched;
         if (err instanceof CD.ApiError && err.status === 401) {
           if (!state.authExpired) {
             state.authExpired = true;
@@ -340,8 +366,11 @@
     if (!ep || state.loading || video.readyState < 1 || !Number.isFinite(video.currentTime)) return;
     const pos = video.currentTime;
     if (pos <= 0.5) return;
+    const watched = takeWatchPending();
+    const payload = { position: pos, csrf_token: CD.csrfToken };
+    if (watched > 0) payload.watched = watched;
     const url = '/api/episodes/' + ep.id + '/progress';
-    const body = JSON.stringify({ position: pos, csrf_token: CD.csrfToken });
+    const body = JSON.stringify(payload);
     if (navigator.sendBeacon) {
       try {
         const blob = new Blob([body], { type: 'application/json' });
@@ -383,6 +412,7 @@
     window.clearTimeout(state.idleTimer);
     window.clearTimeout(state.resumeTimer);
     window.clearTimeout(state.seekSaveTimer);
+    state.watchLastT = null;
 
     shell.classList.remove('is-playing', 'is-ended', 'is-idle');
     if (errorEl) errorEl.hidden = true;
@@ -576,10 +606,12 @@
 
   video.addEventListener('timeupdate', function () {
     if (!dragState) renderProgress();
+    trackWatchTime();
   });
 
   video.addEventListener('progress', renderBuffered);
   video.addEventListener('seeked', function () {
+    state.watchLastT = null;
     renderProgress();
     renderBuffered();
     scheduleSeekSave();
