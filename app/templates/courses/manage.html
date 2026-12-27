@@ -48,7 +48,9 @@
 
           <div class="episode-manage-list" id="episode-list">
             {% for ep in episodes %}
-            <div class="em-item" draggable="true" data-episode-id="{{ ep.id }}" data-status="{{ ep.status }}">
+            {% set em_pct = ((ep.position_seconds / ep.duration_seconds * 100) if ep.duration_seconds > 0 else 0) %}
+            {% set em_partial = ep.status == 'ready' and not ep.completed and ep.duration_seconds and em_pct >= 1 %}
+            <div class="em-item{% if em_partial %} has-progress{% endif %}" draggable="true" data-episode-id="{{ ep.id }}" data-status="{{ ep.status }}"{% if em_partial %} style="--em-progress: {{ '%.1f'|format([em_pct, 100]|min) }}%"{% endif %}>
               <span class="em-grip" title="拖拽排序" aria-hidden="true">{{ icon('grip', 18) }}</span>
               <span class="em-index">{{ "%02d"|format(loop.index) }}</span>
               <div class="em-main">
@@ -70,7 +72,7 @@
                   {% if ep.duration_seconds %}{{ ep.duration_seconds|fmt_duration }} · {% endif %}
                   {% if ep.file_size %}{{ (ep.file_size / 1048576)|round(1) }} MB{% endif %}
                   {% if ep.source_bvid %} · 来源 B 站 {{ ep.source_bvid }}{% if ep.source_part %} · P{{ ep.source_part }}{% endif %}{% endif %}
-                  {% if ep.completed %} · 已学完{% endif %}
+                  {% if ep.completed %} · 已学完{% elif em_partial %} · 已看 {{ '%.0f'|format([em_pct, 99]|min) }}%{% endif %}
                 </div>
                 <div class="em-error" data-error-for="{{ ep.id }}" {% if ep.status != 'failed' or not ep.status_message %}hidden{% endif %}>
                   {{ icon('alert', 14) }}<span>{{ ep.status_message or '' }}</span>

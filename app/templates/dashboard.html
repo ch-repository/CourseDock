@@ -103,11 +103,15 @@
               </div>
               <ul class="today-episodes">
                 {% for ep in entry.episodes %}
-                <li class="te-item te-{{ ep.status }}">
+                {% set ep_duration = ep.duration or 0 %}
+                {% set ep_position = ep.position or 0 %}
+                {% set ep_pct = ((ep_position / ep_duration * 100) if ep_duration > 0 else 0) %}
+                {% set ep_partial = ep.status == 'pending' and ep_duration > 0 and ep_pct >= 1 %}
+                <li class="te-item te-{{ ep.status }}{% if ep_partial %} has-progress{% endif %}"{% if ep_partial %} style="--te-progress: {{ '%.1f'|format([ep_pct, 100]|min) }}%"{% endif %}>
                   <span class="te-index">{{ "%02d"|format(ep.index or loop.index) }}</span>
                   <span class="te-main">
                     <span class="te-title">{{ ep.title }}</span>
-                    <span class="te-meta">{{ ep.duration|fmt_duration }}</span>
+                    <span class="te-meta">{% if ep_partial %}已看 {{ ep.position|fmt_duration }} / {{ ep.duration|fmt_duration }}{% else %}{{ ep.duration|fmt_duration }}{% endif %}</span>
                   </span>
                   {% if ep.status == 'done' %}
                   <span class="te-check" role="img" aria-label="已完成" title="已完成">{{ icon('check', 15) }}</span>

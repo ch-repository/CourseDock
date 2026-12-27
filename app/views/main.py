@@ -109,6 +109,7 @@ def calendar_page():
                                 "title": ep["title"],
                                 "duration": ep["duration"],
                                 "status": ep["status"],
+                                "position": ep["position"],
                             }
                             for ep in ev["episodes"]
                         ],

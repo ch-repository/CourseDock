@@ -214,6 +214,20 @@
 .em-item:hover {
   background: color-mix(in oklab, var(--tblr-body-color) 2%, var(--tblr-bg-surface));
 }
+.em-item.has-progress {
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--tblr-primary) 10%, transparent) 0 var(--em-progress, 0%),
+    transparent var(--em-progress, 0%)
+  );
+}
+.em-item.has-progress:hover {
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--tblr-primary) 14%, transparent) 0 var(--em-progress, 0%),
+    color-mix(in oklab, var(--tblr-body-color) 2%, var(--tblr-bg-surface)) var(--em-progress, 0%)
+  );
+}
 .em-item.is-dragging {
   opacity: 0.45;
 }

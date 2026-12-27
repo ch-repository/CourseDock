@@ -122,6 +122,7 @@ def manage_page(course_id: int):
                 "source_part": row["source_part"],
                 "completed": bool(row["completed"]),
                 "ratio": ratio,
+                "position_seconds": float(row["position_seconds"] or 0),
                 "ready_at": row["ready_at"],
             }
         )

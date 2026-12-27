@@ -119,12 +119,22 @@
 
     const list = el('div', 'day-episodes');
     ev.episodes.forEach(function (ep, index) {
-      const link = el('a', 'day-ep is-' + ep.status);
+      const dur = Number(ep.duration) || 0;
+      const pos = Number(ep.position) || 0;
+      let pct = 0;
+      if (ep.status === 'pending' && dur > 0 && pos > 0) pct = Math.min(100, (pos / dur) * 100);
+      const hasProgress = pct >= 1;
+      const link = el('a', 'day-ep is-' + ep.status + (hasProgress ? ' has-progress' : ''));
       link.href = '/courses/' + ev.course_id + '?ep=' + ep.id;
+      if (hasProgress) {
+        link.style.setProperty('--day-progress', pct.toFixed(1) + '%');
+        link.title = '已看 ' + CD.formatTime(pos) + ' / ' + CD.formatTime(dur);
+      }
       link.appendChild(el('span', 'day-ep-index', pad2(ep.index || (index + 1))));
       link.appendChild(el('span', 'day-ep-title', ep.title));
       link.appendChild(el('span', 'day-ep-dur', CD.formatTime(ep.duration)));
-      const stateText = episodeStateText(ep, ev);
+      let stateText = episodeStateText(ep, ev);
+      if (hasProgress && stateText === '待学习') stateText = '已看 ' + Math.min(99, Math.round(pct)) + '%';
       if (stateText) link.appendChild(el('span', 'day-ep-state', stateText));
       list.appendChild(link);
     });
