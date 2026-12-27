@@ -79,6 +79,11 @@
 
           <div class="player-resume" id="player-resume" hidden></div>
 
+          <div class="player-tap-feedback" id="player-tap-feedback" aria-hidden="true" hidden>
+            <span class="ptf-icon" id="player-tap-icon"></span>
+            <span class="ptf-label" id="player-tap-label"></span>
+          </div>
+
           <div class="player-error" id="player-error" hidden>
             {{ icon('alert', 26) }}
             <strong>视频加载失败</strong>
@@ -145,6 +150,8 @@
             </div>
             <p class="episode-desc" id="episode-desc" {% if not initial_episode.description %}hidden{% endif %}>{{ initial_episode.description }}</p>
             <div class="episode-help">
+              <span>单击画面 显示 / 隐藏控件</span>
+              <span>双击画面 播放 / 暂停</span>
               <span><kbd>空格</kbd> 播放 / 暂停</span>
               <span><kbd>←</kbd><kbd>→</kbd> 快退 / 快进 10 秒</span>
               <span><kbd>F</kbd> 全屏</span>

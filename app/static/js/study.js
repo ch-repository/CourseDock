@@ -10,6 +10,9 @@
   const loadingText = loadingEl ? loadingEl.querySelector('span:last-child') : null;
   const bigPlay = document.getElementById('player-big-play');
   const resumeChip = document.getElementById('player-resume');
+  const tapFeedback = document.getElementById('player-tap-feedback');
+  const tapFeedbackIcon = document.getElementById('player-tap-icon');
+  const tapFeedbackLabel = document.getElementById('player-tap-label');
   const errorEl = document.getElementById('player-error');
   const errorText = document.getElementById('player-error-text');
   const retryBtn = document.getElementById('btn-player-retry');
@@ -47,6 +50,8 @@
 
   const SEEK_STEP = 10;
   const HEARTBEAT_MS = 10000;
+  const TAP_DELAY = 300;
+  const TAP_SLOP = 12;
   const svg = function (size, inner) {
     return '<svg class="icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
   };
@@ -78,6 +83,10 @@
   };
 
   let dragState = null;
+  let tapStart = null;
+  let lastTap = null;
+  let singleTapTimer = 0;
+  let tapFeedbackTimer = 0;
 
   function currentEpisode() {
     return state.currentId ? episodeById.get(state.currentId) || null : null;
@@ -136,6 +145,50 @@
         }
       }, 2600);
     }
+  }
+
+  function hideControls() {
+    window.clearTimeout(state.idleTimer);
+    shell.classList.add('is-idle');
+  }
+
+  function showTapFeedback(paused) {
+    if (!tapFeedback) return;
+    if (tapFeedbackIcon) tapFeedbackIcon.innerHTML = paused ? ICON_PAUSE : ICON_PLAY;
+    if (tapFeedbackLabel) tapFeedbackLabel.textContent = paused ? '已暂停' : '播放中';
+    tapFeedback.hidden = false;
+    tapFeedback.classList.remove('is-visible');
+    void tapFeedback.offsetWidth;
+    tapFeedback.classList.add('is-visible');
+    window.clearTimeout(tapFeedbackTimer);
+    tapFeedbackTimer = window.setTimeout(function () {
+      tapFeedback.classList.remove('is-visible');
+      tapFeedbackTimer = window.setTimeout(function () { tapFeedback.hidden = true; }, 200);
+    }, 700);
+  }
+
+  function handleVideoTap(x, y, wasIdle) {
+    if (!currentEpisode()) return;
+    const now = Date.now();
+    if (lastTap && now - lastTap.t <= TAP_DELAY && Math.abs(x - lastTap.x) <= 32 && Math.abs(y - lastTap.y) <= 32) {
+      lastTap = null;
+      window.clearTimeout(singleTapTimer);
+      singleTapTimer = 0;
+      togglePlay();
+      showTapFeedback(video.paused);
+      return;
+    }
+    lastTap = { x: x, y: y, t: now };
+    // 控件原本隐藏时 pointerdown 已立即显示，不再安排自动隐藏
+    if (wasIdle) return;
+    window.clearTimeout(singleTapTimer);
+    singleTapTimer = window.setTimeout(function () {
+      singleTapTimer = 0;
+      lastTap = null;
+      if (state.ended || shell.classList.contains('is-ended') || shell.classList.contains('is-loading')) return;
+      if (shell.classList.contains('is-idle')) return;
+      hideControls();
+    }, TAP_DELAY);
   }
 
   function applySummary(summary) {
@@ -639,8 +692,28 @@
   /* ---------------------------------------------------------------- controls */
 
   if (bigPlay) bigPlay.addEventListener('click', function (event) { event.stopPropagation(); togglePlay(); });
-  if (video) video.addEventListener('click', function () { togglePlay(); });
-  video.addEventListener('dblclick', function (event) { event.preventDefault(); toggleFullscreen(); });
+  /* 单击画面显示 / 隐藏控件；双击画面播放 / 暂停，避免手机上误触暂停 */
+  if (video) {
+    video.addEventListener('pointerdown', function (event) {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      tapStart = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        t: Date.now(),
+        idle: shell.classList.contains('is-idle')
+      };
+    });
+    video.addEventListener('pointerup', function (event) {
+      if (!tapStart || event.pointerId !== tapStart.id) return;
+      const start = tapStart;
+      tapStart = null;
+      if (Date.now() - start.t > 500) return;
+      if (Math.abs(event.clientX - start.x) > TAP_SLOP || Math.abs(event.clientY - start.y) > TAP_SLOP) return;
+      handleVideoTap(event.clientX, event.clientY, start.idle);
+    });
+    video.addEventListener('pointercancel', function () { tapStart = null; });
+  }
   if (pcPlay) pcPlay.addEventListener('click', togglePlay);
   if (pcBack) pcBack.addEventListener('click', function () { seekBy(-SEEK_STEP); });
   if (pcForward) pcForward.addEventListener('click', function () { seekBy(SEEK_STEP); });
