@@ -558,6 +558,23 @@
     }
   }
 
+  /* 全屏时自动横屏（仅支持 Screen Orientation API 的移动浏览器；桌面与不支持者静默忽略） */
+  function lockFullscreenOrientation() {
+    const orientation = window.screen && screen.orientation;
+    if (!orientation || typeof orientation.lock !== 'function') return;
+    if (video.videoWidth && video.videoHeight && video.videoWidth <= video.videoHeight) return;
+    try {
+      const result = orientation.lock('landscape');
+      if (result && typeof result.catch === 'function') result.catch(function () {});
+    } catch (_err) { /* ignore */ }
+  }
+
+  function unlockOrientation() {
+    const orientation = window.screen && screen.orientation;
+    if (!orientation || typeof orientation.unlock !== 'function') return;
+    try { orientation.unlock(); } catch (_err) { /* ignore */ }
+  }
+
   function setSpeed(speed, updateVideo) {
     state.speed = Number(speed) || 1;
     if (updateVideo) video.playbackRate = state.speed;
@@ -848,7 +865,11 @@
       if (!video.paused && !state.ended && !dragState) shell.classList.add('is-idle');
     }, 900);
   });
-  document.addEventListener('fullscreenchange', function () { markActive(); });
+  document.addEventListener('fullscreenchange', function () {
+    markActive();
+    if (document.fullscreenElement === shell) lockFullscreenOrientation();
+    else unlockOrientation();
+  });
 
   document.addEventListener('keydown', function (event) {
     if (document.querySelector('dialog[open]')) return;
