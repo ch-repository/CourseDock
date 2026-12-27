@@ -228,7 +228,9 @@
       refreshPlaylistState(ep);
     });
     const active = playlistEl ? playlistEl.querySelector('.pl-item.is-active') : null;
-    if (active && typeof active.scrollIntoView === 'function') {
+    // 仅当目录自身是滚动容器（≥1200px 侧栏）时才滚动列表，避免窄屏加载时把整页滚离播放器
+    const playlistScrolls = playlistEl && playlistEl.scrollHeight > playlistEl.clientHeight + 1;
+    if (playlistScrolls && active && typeof active.scrollIntoView === 'function') {
       active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }

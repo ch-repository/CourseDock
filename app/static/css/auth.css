@@ -3,6 +3,7 @@
 .auth-page {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(60rem 30rem at 50% -12%, color-mix(in oklab, var(--tblr-primary) 8%, transparent) 0%, transparent 62%),
     var(--tblr-bg-surface);
@@ -47,6 +48,7 @@
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 1.5rem;
   background:
     radial-gradient(52rem 28rem at 50% -8%, color-mix(in oklab, var(--tblr-primary) 10%, transparent) 0%, transparent 62%),
@@ -75,9 +77,14 @@
 
 /* -------- responsive -------- */
 
+@media (max-width: 1199.98px) {
+  .auth-note { font-size: 0.875rem; }
+  .auth-brand { min-height: 2.75rem; }
+}
+
 @media (max-width: 575.98px) {
   .auth-main {
-    padding: 1.75rem 1rem 2.5rem;
+    padding: 1.75rem 1rem max(2.5rem, env(safe-area-inset-bottom, 0px));
     align-items: flex-start;
   }
   .auth-main-inner {
@@ -85,5 +92,29 @@
   }
   .auth-card > .card-body {
     padding: 1.35rem;
+  }
+}
+
+/* 横屏矮窗口（如 667×375、844×390）：压缩上下留白，表单保持可滚动可完成 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .auth-main {
+    align-items: flex-start;
+    padding: 1rem 1rem max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+  .auth-main-inner {
+    max-width: 26rem;
+    padding-top: 0;
+  }
+  .auth-brand {
+    margin-bottom: 0.85rem;
+  }
+  .auth-card > .card-body {
+    padding: 1.25rem 1.5rem;
+  }
+  .auth-note {
+    margin-top: 0.75rem;
+  }
+  .error-card > .card-body {
+    padding: 1.5rem 1.5rem 1.25rem;
   }
 }

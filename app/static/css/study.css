@@ -46,8 +46,9 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--tblr-primary) 45%, transparent), 0 18px 44px rgba(15, 23, 42, 0.22);
 }
 .player-shell:fullscreen {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   aspect-ratio: auto;
   background: #000;
   border-radius: 0;
@@ -748,4 +749,79 @@
   .pl-progress > span {
     transition: none;
   }
+}
+
+/* ---------------------------------------------------------------- mobile adaptation */
+
+.player-video { border-radius: inherit; }
+
+@media (max-width: 1199.98px) {
+  .plan-tag { font-size: 0.875rem; }
+  .player-now {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.875rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .episode-heading-main h2 { font-size: 1.25rem; }
+  .episode-index { font-size: 0.875rem; }
+  .episode-desc { font-size: 0.9375rem; }
+  .episode-help { font-size: 0.875rem; }
+  .episode-help kbd { font-size: 0.8125rem; }
+  .pl-title { font-size: 1rem; }
+  .pl-num { font-size: 0.8125rem; }
+  .pl-meta { font-size: 0.8125rem; }
+  .pl-skip { font-size: 0.75rem; }
+  /* player controls: 44px targets on tablets too (768/1024) */
+  .pc-btn { width: var(--cd-tap, 2.75rem); height: var(--cd-tap, 2.75rem); }
+  .pc-btn-main { width: var(--cd-tap, 2.75rem); height: var(--cd-tap, 2.75rem); margin-right: 0.15rem; }
+  .pc-btn .icon { width: 1.35rem; height: 1.35rem; }
+  .pc-btn-main .icon { width: 1.5rem; height: 1.5rem; }
+  .pc-progress { padding: 0.75rem 0; }
+  .pc-time { font-size: 0.8125rem; }
+  .pc-speed-btn { min-width: var(--cd-tap, 2.75rem); padding: 0 0.45rem; }
+  .pc-speed-menu { min-width: 6rem; }
+  .pc-speed-item {
+    display: flex;
+    align-items: center;
+    min-height: var(--cd-tap, 2.75rem);
+    padding: 0.5rem 0.85rem;
+    font-size: 0.9375rem;
+  }
+  .player-resume { font-size: 0.8125rem; }
+}
+
+@media (max-width: 767.98px) {
+  .player-controls { padding: 1.25rem 0.55rem 0.5rem; }
+  .pc-row { gap: 0.25rem; }
+  .pc-left,
+  .pc-right { gap: 0; }
+  .pc-time { margin-left: 0.35rem; gap: 0.2rem; }
+  #pc-back,
+  #pc-forward { display: none; }
+  /* 手机上倍速菜单向下展开，避免超出视频上沿被视口裁掉 */
+  .pc-speed-menu {
+    top: calc(100% + 0.45rem);
+    bottom: auto;
+  }
+  .player-shell:has(.pc-speed-menu:not([hidden])) { z-index: 6; overflow: visible; }
+  .player-resume { top: 2.7rem; bottom: auto; left: 0.6rem; }
+  .player-big-play { width: 3.6rem; height: 3.6rem; }
+  .player-big-play .icon { width: 1.4rem; height: 1.4rem; }
+  .player-endcard h3 { font-size: 1.15rem; }
+  .player-endcard p { font-size: 0.875rem; }
+  .episode-desc { font-size: 1rem; }
+  .episode-help { padding-top: 0.7rem; }
+  .episode-help > span:not(.autosave-note) { display: none; }
+  .episode-help .autosave-note { margin-left: 0; }
+  .playlist-card .card-footer { padding: 0.75rem 1rem; }
+  .study-top .btn-list { width: 100%; }
+}
+
+@media (max-width: 359.98px) {
+  #pc-mute { display: none; }
+  .pc-time { font-size: 0.75rem; }
 }
