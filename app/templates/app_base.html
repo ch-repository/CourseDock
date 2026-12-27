@@ -15,6 +15,24 @@
         </a>
       </div>
 
+      {# 窄屏单层头部：账号入口放在第一行右侧，≤991px 隐藏 .cd-topbar #}
+      <div class="navbar-nav flex-row align-items-center d-lg-none cd-mobile-account">
+        <div class="nav-item dropdown">
+          <a href="#" class="nav-link d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-label="账号菜单">
+            <span class="avatar avatar-sm bg-primary-lt text-primary">{{ (current_user.username[:1] if current_user else 'C')|upper }}</span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <div class="dropdown-header">{{ current_user.username if current_user else '站长' }}</div>
+            <a class="dropdown-item" href="{{ url_for('main.settings_page') }}">{{ icon('settings', 16, 'me-2') }}设置</a>
+            <div class="dropdown-divider"></div>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item text-danger" type="submit">{{ icon('logout', 16, 'me-2') }}退出登录</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
       <nav class="collapse navbar-collapse" id="sidebar-menu" aria-label="主导航">
         <ul class="navbar-nav pt-lg-2">
           <li class="nav-section-title">学习</li>

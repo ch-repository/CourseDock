@@ -741,6 +741,44 @@ code {
   white-space: nowrap;
 }
 
+/* ---------------------------------------------------------------- rest-day hint (dashboard) */
+
+.rest-card .card-body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+}
+.rest-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--tblr-azure);
+  background: var(--tblr-azure-lt);
+  border-radius: 50%;
+}
+.rest-copy {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rest-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rest-sub {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.rest-link {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 0.875rem;
+}
+
 /* ---------------------------------------------------------------- settings */
 
 .token-create-wrap {
@@ -796,6 +834,38 @@ code {
   line-height: 1.65;
 }
 
+.guide-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 3.25rem;
+  padding: 0.9rem 1.25rem;
+  color: var(--tblr-body-color);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.guide-details > summary::-webkit-details-marker {
+  display: none;
+}
+.guide-details > summary::after {
+  margin-left: auto;
+  color: var(--tblr-primary);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  content: "查看方法";
+}
+.guide-details[open] > summary::after {
+  content: "收起";
+}
+.guide-details-body {
+  padding: 0 1.25rem 1.25rem;
+}
+.guide-details-body p:last-child {
+  margin-bottom: 0;
+}
+
 .kv-list .list-group-item {
   padding-top: 0.62rem;
   padding-bottom: 0.62rem;
@@ -823,7 +893,7 @@ code {
 .env-guide summary::after {
   margin-left: auto;
   color: var(--tblr-secondary);
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   content: "展开";
 }
 .env-guide[open] summary::after {
@@ -1102,8 +1172,8 @@ code {
   .empty-inline { font-size: 1rem; }
   .cd-dialog-message { font-size: 1rem; }
   .cd-toast { font-size: 0.9375rem; }
-  .pill { font-size: 0.75rem; }
-  code { font-size: 0.875em; }
+  .pill { font-size: 0.875rem; }
+  code { font-size: 0.875rem; }
   .text-link { min-height: var(--cd-tap); }
   .text-link.small { font-size: 0.9375rem; }
 
@@ -1117,7 +1187,8 @@ code {
     padding-inline-start: 0;
     margin-bottom: 0.5rem;
   }
-  .form-check .form-check-input { float: none; margin: 0; flex-shrink: 0; }
+  .form-check .form-check-input { float: none; margin: 0; flex-shrink: 0; position: relative; }
+  .form-check .form-check-input::after { position: absolute; inset: -0.75rem; content: ""; }
   .form-check-label {
     display: inline-flex;
     align-items: center;
@@ -1135,6 +1206,9 @@ code {
   .cd-brand { min-height: var(--cd-tap); }
   .cd-sidebar .navbar-toggler { width: var(--cd-tap); height: var(--cd-tap); }
   .cd-sidebar .navbar-nav .nav-link { min-height: var(--cd-tap); }
+  .navbar.navbar-vertical.cd-sidebar .navbar-nav .nav-section-title { font-size: 0.875rem; }
+  .cd-mobile-account .nav-link { justify-content: center; min-width: var(--cd-tap); padding-inline: 0.35rem; }
+  .cd-mobile-account .dropdown-menu { min-width: 11rem; }
   .cd-side-today { font-size: 0.9375rem; }
   .cd-topbar-title { font-size: 1rem; }
   .cd-topbar .navbar-nav .nav-link { min-height: var(--cd-tap); }
@@ -1161,7 +1235,7 @@ code {
 
   /* code blocks: wrap long commands / URLs instead of hiding them */
   .cd-code {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1182,7 +1256,7 @@ code {
     overflow-wrap: anywhere;
   }
   .te-item { gap: 0.55rem; padding: 0.65rem 0.7rem; }
-  .te-index { width: 1.7rem; font-size: 0.8125rem; }
+  .te-index { width: 1.8rem; font-size: 0.875rem; }
   .te-title {
     overflow: visible;
     font-size: 0.9375rem;
@@ -1191,19 +1265,28 @@ code {
     overflow-wrap: anywhere;
   }
   .te-meta,
-  .te-skip { font-size: 0.8125rem; }
+  .te-skip { font-size: 0.875rem; }
   .te-go { width: var(--cd-tap); height: var(--cd-tap); }
   .te-check { width: 1.75rem; height: 1.75rem; }
 
   /* course cards */
+  .course-foot { gap: 0.4rem 0.55rem; }
+  .course-foot .plan-mini .icon { display: none; }
   .course-foot .plan-mini { white-space: normal; }
   .course-card .course-title a { display: inline-flex; align-items: center; min-height: var(--cd-tap); }
   .btn-manage-course { margin: -0.5rem -0.6rem -0.5rem 0; }
 
+  /* rest-day hint */
+  .rest-card .card-body { flex-wrap: nowrap; }
+  .rest-title { font-size: 1rem; }
+  .rest-sub { font-size: 0.875rem; }
+  .rest-link { font-size: 0.9375rem; }
+
   /* settings */
   .token-name { font-size: 1rem; }
-  .token-prefix { font-size: 0.8125rem; }
+  .token-prefix { font-size: 0.875rem; }
   .token-item-meta { font-size: 0.875rem; }
+  .token-item .btn-revoke-token { margin-left: auto; }
   .token-revoked summary,
   .env-guide summary {
     display: flex;
@@ -1211,10 +1294,11 @@ code {
     min-height: var(--cd-tap);
     font-size: 1rem;
   }
+  .env-guide summary::after { font-size: 0.9375rem; }
   .token-revoked .token-item { font-size: 0.875rem; }
   .env-guide .env-steps { font-size: 0.9375rem; }
   .rem-row-head { font-size: 0.9375rem; }
-  .rem-meta { font-size: 0.8125rem; }
+  .rem-meta { font-size: 0.875rem; }
   .token-reveal code { font-size: 0.9375rem; }
 
   /* plan form & preview */
@@ -1249,12 +1333,29 @@ code {
 
 @media (max-width: 991.98px) {
   :root { --tblr-page-padding: 1rem; }
+  /* 单层头部：正文 H1 已承担页面标题，隐藏顶栏，账号菜单移入首行 */
+  .cd-topbar { display: none; }
+  .cd-mobile-account .dropdown-item { display: flex; align-items: center; min-height: var(--cd-tap); }
 }
 
 @media (max-width: 767.98px) {
   .page-title { font-size: clamp(1.5rem, 7vw, 1.75rem); line-height: 1.25; }
   .stat-card .stat-value { font-size: 1.5rem; }
-  .course-desc { -webkit-line-clamp: 3; }
+  /* 手机端：今日任务优先于统计概览；空状态收成紧凑提示 */
+  .dashboard-main { display: flex; flex-direction: column; }
+  .dashboard-main > .dash-today { order: -1; }
+  .dash-today .card-body { padding: 1rem; }
+  .dash-today .empty { padding: 0.25rem 0; }
+  .dash-today .empty-icon { margin-bottom: 0.5rem; }
+  .dash-today .empty-icon .avatar { width: 2.5rem; height: 2.5rem; }
+  .dash-today .empty-title { margin-bottom: 0.25rem; font-size: 1.0625rem; }
+  .dash-today .empty-subtitle { margin-bottom: 0.75rem; }
+  /* 休息日提示：手机端压成一行提示（约 66px 高），不占首屏 */
+  .rest-card .card-body { gap: 0.5rem; padding: 0.65rem 0.85rem; }
+  .rest-icon { display: none; }
+  .rest-card .rest-title { font-size: 0.9375rem; }
+  .rest-card .rest-sub { font-size: 0.875rem; }
+  .rest-card .rest-link { font-size: 0.875rem; }
   .cd-dialog-actions { gap: 0.6rem; }
   .cd-dialog-actions .btn { flex: 1 1 auto; }
   .cd-dialog-body { padding-bottom: max(1.15rem, env(safe-area-inset-bottom, 0px)); }

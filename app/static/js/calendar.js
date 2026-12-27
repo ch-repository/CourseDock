@@ -10,6 +10,8 @@
   const relationEl = document.getElementById('day-dialog-relation');
   const bodyEl = document.getElementById('day-dialog-body');
   const calDays = document.getElementById('cal-days');
+  const agendaEl = document.getElementById('cal-agenda');
+  const mobileMq = window.matchMedia ? window.matchMedia('(max-width: 767.98px)') : null;
   const editDialog = document.getElementById('edit-plan-dialog');
   const editForm = document.getElementById('edit-plan-form');
 
@@ -175,14 +177,16 @@
     return card;
   }
 
-  function openDay(iso) {
+  function dayRelationText(iso) {
+    if (iso === data.today) return '今天';
+    return iso > data.today ? '按当前计划预测' : '历史记录';
+  }
+
+  function renderDayInto(iso, container) {
     const info = data.days[iso] || { events: [], rest: false };
-    const parsed = parseIso(iso);
     const isFuture = iso > data.today;
     const isToday = iso === data.today;
-    titleEl.textContent = parsed.m + '月' + parsed.d + '日 ' + parsed.weekday;
-    if (relationEl) relationEl.textContent = isToday ? '今天' : (isFuture ? '按当前计划预测' : '历史记录');
-    bodyEl.innerHTML = '';
+    container.innerHTML = '';
 
     const events = info.events || [];
     if (events.length) {
@@ -192,13 +196,13 @@
       summary.appendChild(el('span', '', '共 ' + events.length + ' 门课程 · ' + totalCount + ' 集 · 预计 ' + CD.formatDurationCn(totalDuration)));
       if (!isFuture) summary.appendChild(el('span', 'day-summary-note', isToday ? '今天任务已固定' : '当日计划快照'));
       else summary.appendChild(el('span', 'day-summary-note', '动态预测'));
-      bodyEl.appendChild(summary);
-      events.forEach(function (ev) { bodyEl.appendChild(buildEventCard(ev, iso)); });
+      container.appendChild(summary);
+      events.forEach(function (ev) { container.appendChild(buildEventCard(ev, iso)); });
     } else {
       let emptyText = '这一天没有安排学习任务。';
       if (info.rest) emptyText = '这一天是休息日。';
       else if (isToday) emptyText = '今天没有安排学习任务。';
-      bodyEl.appendChild(el('div', 'day-empty', emptyText));
+      container.appendChild(el('div', 'day-empty', emptyText));
     }
 
     if (isFuture) {
@@ -226,7 +230,7 @@
           'btn btn-outline-secondary btn-sm'
         ));
         card.appendChild(actions);
-        bodyEl.appendChild(card);
+        container.appendChild(card);
       });
 
       const toggleCandidates = (data.plans || []).filter(function (plan) {
@@ -248,30 +252,68 @@
           ));
           restWrap.appendChild(row);
         });
-        bodyEl.appendChild(restWrap);
+        container.appendChild(restWrap);
       }
     }
+  }
 
+  function openDay(iso) {
+    const parsed = parseIso(iso);
+    titleEl.textContent = parsed.m + '月' + parsed.d + '日 ' + parsed.weekday;
+    if (relationEl) relationEl.textContent = dayRelationText(iso);
+    renderDayInto(iso, bodyEl);
     CD.openDialog(dayDialog);
+  }
+
+  function isCompactLayout() {
+    return !!(mobileMq && mobileMq.matches);
+  }
+
+  let selectedIso = null;
+
+  function selectDay(iso, scrollToAgenda) {
+    if (!agendaEl) return;
+    selectedIso = iso;
+    const parsed = parseIso(iso);
+    agendaEl.innerHTML = '';
+    const head = el('div', 'cal-agenda-head');
+    head.appendChild(el('h3', 'cal-agenda-title', parsed.m + '月' + parsed.d + '日 ' + parsed.weekday));
+    head.appendChild(el('span', 'day-relation text-secondary', dayRelationText(iso)));
+    agendaEl.appendChild(head);
+    const body = el('div', 'cal-agenda-body');
+    renderDayInto(iso, body);
+    agendaEl.appendChild(body);
+    if (calDays) {
+      calDays.querySelectorAll('.cal-cell.is-selected').forEach(function (c) { c.classList.remove('is-selected'); });
+      const cell = calDays.querySelector('.cal-cell[data-date="' + iso + '"]');
+      if (cell) cell.classList.add('is-selected');
+    }
+    if (scrollToAgenda && typeof agendaEl.scrollIntoView === 'function') {
+      agendaEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  function initCompactAgenda() {
+    if (!agendaEl || !isCompactLayout() || !calDays) return;
+    const cell = calDays.querySelector('.cal-cell.is-today:not(.is-outside)[data-date]')
+      || calDays.querySelector('.cal-cell:not(.is-outside)[data-date]');
+    if (cell) selectDay(cell.dataset.date, false);
   }
 
   if (calDays) {
     calDays.addEventListener('click', function (event) {
       const cell = event.target.closest('.cal-cell[data-date]');
-      if (cell) openDay(cell.dataset.date);
+      if (!cell) return;
+      if (isCompactLayout()) selectDay(cell.dataset.date, true);
+      else openDay(cell.dataset.date);
     });
   }
 
-  /* On narrow screens the month grid scrolls horizontally; keep today in view. */
-  const calScroll = document.querySelector('.cal-scroll');
-  if (calScroll && calDays && calScroll.scrollWidth > calScroll.clientWidth) {
-    const todayCell = calDays.querySelector('.cal-cell.is-today');
-    if (todayCell) {
-      const cellRect = todayCell.getBoundingClientRect();
-      const scrollRect = calScroll.getBoundingClientRect();
-      const centered = calScroll.scrollLeft + (cellRect.left - scrollRect.left) - (calScroll.clientWidth - cellRect.width) / 2;
-      calScroll.scrollLeft = Math.max(0, centered);
-    }
+  initCompactAgenda();
+  if (mobileMq && typeof mobileMq.addEventListener === 'function') {
+    mobileMq.addEventListener('change', function () {
+      if (isCompactLayout() && !selectedIso) initCompactAgenda();
+    });
   }
 
   document.querySelectorAll('.btn-edit-plan').forEach(function (button) {

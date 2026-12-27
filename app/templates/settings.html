@@ -75,10 +75,11 @@
           </div>
           {% endif %}
 
-          <div class="card-body guide-box border-top">
-            <h3 class="h4">{{ icon('download', 17, 'me-1') }} 下载器一般怎么用</h3>
-            <p class="text-secondary note-text mb-2">下载器在项目的 <code>downloader/</code> 目录，可在本机单独运行：先下载到本地，再上传到自习坞。</p>
-            <pre class="cd-code">cd downloader
+          <details class="guide-details border-top">
+            <summary>{{ icon('download', 17) }} 下载器一般怎么用</summary>
+            <div class="guide-details-body">
+              <p class="text-secondary note-text mb-2">下载器在项目的 <code>downloader/</code> 目录，可在本机单独运行：先下载到本地，再上传到自习坞。</p>
+              <pre class="cd-code">cd downloader
 pip install -r requirements.txt
 
 # 仅下载到本地，按集数命名（可先用 list 预览剧集）
@@ -86,8 +87,9 @@ python -m coursedock_dl download "&lt;B站合集/分P/系列链接&gt;" --output
 
 # 只上传之前下载好的目录（加 --no-wait 表示不等待服务器处理完成）
 python -m coursedock_dl upload "D:\Videos\CourseDock\某个系列目录" --url {{ cfg.APP_BASE_URL }} --token &lt;Token&gt;</pre>
-            <p class="note-text text-secondary mb-0">也可以把 <code>url</code> 与 <code>token</code> 写入下载器的 <code>config.toml</code>（<code>[server]</code> 段），之后无需重复传参。完整说明见项目根目录 README。</p>
-          </div>
+              <p class="note-text text-secondary mb-0">也可以把 <code>url</code> 与 <code>token</code> 写入下载器的 <code>config.toml</code>（<code>[server]</code> 段），之后无需重复传参。完整说明见项目根目录 README。</p>
+            </div>
+          </details>
         </div>
 
         <div class="card mt-4" id="account">
@@ -162,7 +164,7 @@ python -m coursedock_dl upload "D:\Videos\CourseDock\某个系列目录" --url {
             <button class="btn btn-primary w-100" type="button" id="btn-test-reminder" {% if not feishu_ready or not cfg.REMINDER_ENABLED %}disabled{% endif %}>{{ icon('send', 16, 'me-1') }} 发送测试提醒</button>
             <span class="form-hint d-block mt-2">测试消息会立即发送到飞书群，不影响当天的正式提醒。</span>
 
-            <details class="env-guide" {% if not feishu_ready %}open{% endif %}>
+            <details class="env-guide">
               <summary>{{ icon('info', 15) }} 如何配置飞书机器人</summary>
               <div class="env-steps text-secondary">
                 <p>1. 在飞书群聊的「设置 → 群机器人」中添加一个自定义机器人，复制 Webhook 地址。</p>

@@ -415,7 +415,7 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .resume-meta { font-size: 0.8125rem; white-space: normal; }
+  .resume-meta { font-size: 0.875rem; white-space: normal; }
   .uq-head { font-size: 0.9375rem; }
   .uq-name {
     overflow: visible;
@@ -423,7 +423,7 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .uq-status { font-size: 0.8125rem; }
+  .uq-status { font-size: 0.875rem; }
   .uq-error { font-size: 0.875rem; }
   .link-btn {
     display: inline-flex;
@@ -432,13 +432,18 @@
     padding: 0 0.25rem;
     font-size: 0.9375rem;
   }
-  .em-index { width: 1.8rem; font-size: 0.8125rem; }
+  .em-index { width: 1.8rem; font-size: 0.875rem; }
   .em-title { font-size: 1rem; }
   .em-meta { font-size: 0.875rem; overflow-wrap: anywhere; }
-  .status-chip { padding: 0.15rem 0.5rem; font-size: 0.75rem; }
+  .status-chip { padding: 0.15rem 0.5rem; font-size: 0.875rem; }
   .em-error { font-size: 0.875rem; }
   .em-actions { gap: 0.35rem; }
   .cover-preview-empty { font-size: 0.9375rem; }
+}
+
+@media (max-width: 991.98px) {
+  /* 单列时封面预览限宽，避免平板/手机上变成巨幅图片 */
+  .manage-side .cover-preview { max-width: 22rem; margin-inline: auto; }
 }
 
 @media (max-width: 767.98px) {

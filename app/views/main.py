@@ -26,6 +26,7 @@ def dashboard():
     entries = plans.today_entries(conn, today, freeze=True)
     cards = courses.course_cards(conn)
     active_plan_count = conn.execute("SELECT COUNT(*) AS c FROM plans WHERE status = 'active'").fetchone()["c"]
+    next_task = plans.next_task_date(conn, today) if not entries and active_plan_count else None
     stats = {
         "course_count": len(cards),
         "active_plan_count": active_plan_count,
@@ -44,6 +45,7 @@ def dashboard():
         page_title="总览",
         entries=entries,
         cards=cards,
+        next_task=next_task,
         stats=stats,
     )
 

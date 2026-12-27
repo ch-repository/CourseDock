@@ -770,18 +770,18 @@
   .episode-index { font-size: 0.875rem; }
   .episode-desc { font-size: 0.9375rem; }
   .episode-help { font-size: 0.875rem; }
-  .episode-help kbd { font-size: 0.8125rem; }
+  .episode-help kbd { font-size: 0.875rem; }
   .pl-title { font-size: 1rem; }
-  .pl-num { font-size: 0.8125rem; }
-  .pl-meta { font-size: 0.8125rem; }
-  .pl-skip { font-size: 0.75rem; }
+  .pl-num { font-size: 0.875rem; }
+  .pl-meta { font-size: 0.875rem; }
+  .pl-skip { font-size: 0.875rem; }
   /* player controls: 44px targets on tablets too (768/1024) */
   .pc-btn { width: var(--cd-tap, 2.75rem); height: var(--cd-tap, 2.75rem); }
   .pc-btn-main { width: var(--cd-tap, 2.75rem); height: var(--cd-tap, 2.75rem); margin-right: 0.15rem; }
   .pc-btn .icon { width: 1.35rem; height: 1.35rem; }
   .pc-btn-main .icon { width: 1.5rem; height: 1.5rem; }
   .pc-progress { padding: 0.75rem 0; }
-  .pc-time { font-size: 0.8125rem; }
+  .pc-time { font-size: 0.875rem; }
   .pc-speed-btn { min-width: var(--cd-tap, 2.75rem); padding: 0 0.45rem; }
   .pc-speed-menu { min-width: 6rem; }
   .pc-speed-item {
@@ -791,7 +791,7 @@
     padding: 0.5rem 0.85rem;
     font-size: 0.9375rem;
   }
-  .player-resume { font-size: 0.8125rem; }
+  .player-resume { font-size: 0.875rem; }
 }
 
 @media (max-width: 767.98px) {
@@ -823,5 +823,10 @@
 
 @media (max-width: 359.98px) {
   #pc-mute { display: none; }
-  .pc-time { font-size: 0.75rem; }
+}
+
+/* 横屏矮窗口：计划摘要压成一行，让播放器尽快进入首屏 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .plan-strip .pmc-text { display: none; }
+  .plan-strip .plan-mini-card > .card-body { padding: 0.5rem 0.9rem; }
 }

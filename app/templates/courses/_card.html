@@ -2,7 +2,7 @@
 {% set s = card.summary %}
 {% set ready = s.ready_count %}
 {% set completed = s.completed_count %}
-<div class="col-12 col-md-6 col-xl-4">
+<div class="col-12 col-md-6 col-lg-4">
   <article class="card course-card tone-{{ card.tone }} h-100">
     <a class="course-cover" href="{{ url_for('courses.study_page', course_id=card.course.id) }}{% if s.resume_episode_id %}?ep={{ s.resume_episode_id }}{% endif %}" aria-label="进入课程 {{ card.course.title }}">
       {% if card.cover_url %}

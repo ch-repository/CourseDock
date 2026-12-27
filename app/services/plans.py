@@ -609,6 +609,21 @@ def projected_finish_date(conn, plan, today: date) -> date | None:
     return simulated[-1][0]
 
 
+def next_task_date(conn, today: date) -> date | None:
+    """在没有任何今日任务时，找出下一次有学习任务的日期（休息日提示用）。"""
+    rows = conn.execute(
+        "SELECT * FROM plans WHERE status = 'active' AND start_date <= ? ORDER BY id", (today.isoformat(),)
+    ).fetchall()
+    earliest: date | None = None
+    for plan in rows:
+        simulated = _simulate_future(conn, plan, today + timedelta(days=1), None, today)
+        if simulated:
+            day = simulated[0][0]
+            if earliest is None or day < earliest:
+                earliest = day
+    return earliest
+
+
 def month_calendar(conn, year: int, month: int, today: date) -> dict:
     first, last, grid_start, grid_end = _grid_bounds(year, month)
     materialize_active_plans(conn, today, freeze_today=True)

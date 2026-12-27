@@ -21,9 +21,9 @@
 </div>
 
 <div class="page-body">
-  <div class="container-xl">
-    <div class="row row-deck row-cards mb-4 reveal">
-      <div class="col-6 col-xl">
+  <div class="container-xl dashboard-main">
+    <div class="row row-deck row-cards mb-4 reveal dash-stats">
+      <div class="col-6 col-md-4 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">今日任务</div>
@@ -39,7 +39,7 @@
           </div>
         </div>
       </div>
-      <div class="col-6 col-xl">
+      <div class="col-6 col-md-4 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">今日观看</div>
@@ -47,7 +47,7 @@
           </div>
         </div>
       </div>
-      <div class="col-6 col-xl">
+      <div class="col-6 col-md-4 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">我的课程</div>
@@ -58,7 +58,7 @@
           </div>
         </div>
       </div>
-      <div class="col-6 col-xl">
+      <div class="col-6 col-md-6 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">已完成</div>
@@ -66,7 +66,7 @@
           </div>
         </div>
       </div>
-      <div class="col-12 col-xl">
+      <div class="col-12 col-md-6 col-xl">
         <div class="card stat-card">
           <div class="card-body">
             <div class="stat-label">累计观看</div>
@@ -76,7 +76,7 @@
       </div>
     </div>
 
-    <section class="mb-4 reveal">
+    <section class="mb-4 reveal dash-today">
       <div class="d-flex align-items-end justify-content-between gap-2 mb-3">
         <h2 class="h3 mb-0">今日学习</h2>
       </div>
@@ -153,16 +153,14 @@
         </div>
       </div>
       {% else %}
-      <div class="card">
+      <div class="card rest-card">
         <div class="card-body">
-          <div class="empty">
-            <div class="empty-icon"><span class="avatar avatar-lg bg-azure-lt text-azure">{{ icon('calendar', 28) }}</span></div>
-            <p class="empty-title h3">今天没有学习任务</p>
-            <p class="empty-subtitle text-secondary">今天是休息日，或今天不在计划的学习日。</p>
-            <div class="empty-action">
-              <a class="btn btn-primary" href="{{ url_for('main.calendar_page') }}">{{ icon('calendar', 16, 'me-1') }}查看学习日历</a>
-            </div>
+          <span class="rest-icon" aria-hidden="true">{{ icon('calendar', 18) }}</span>
+          <div class="rest-copy">
+            <p class="rest-title mb-0">今天休息，没有学习任务</p>
+            <p class="rest-sub text-secondary mb-0">{% if next_task %}下一次任务在 <span class="text-nowrap">{{ next_task|fmt_date }} {{ WEEKDAY_SHORT_CN[next_task.weekday()] }}</span>{% else %}当前计划暂时没有待学剧集，可查看日历或调整计划。{% endif %}</p>
           </div>
+          <a class="text-link rest-link" href="{{ url_for('main.calendar_page') }}">查看日历 {{ icon('arrow_right', 14, 'ms-1') }}</a>
         </div>
       </div>
       {% endif %}
