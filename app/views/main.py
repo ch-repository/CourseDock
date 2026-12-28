@@ -144,6 +144,55 @@ def calendar_page():
     )
 
 
+def _format_size(num_bytes: int) -> str:
+    for unit, factor in (("GiB", 1024 ** 3), ("MiB", 1024 ** 2), ("KiB", 1024)):
+        if num_bytes >= factor:
+            value = f"{num_bytes / factor:.1f}".rstrip("0").rstrip(".")
+            return f"{value} {unit}"
+    return f"{int(num_bytes)} B"
+
+
+def _format_delay(seconds: int) -> str:
+    seconds = int(seconds)
+    if seconds >= 60 and seconds % 60 == 0:
+        return f"{seconds // 60} 分钟"
+    return f"{seconds} 秒"
+
+
+@bp.get("/manual")
+@login_required
+def manual_page():
+    cfg = get_cfg()
+    from .auth import MAX_FAILURES, WINDOW_MINUTES
+
+    manual = {
+        "complete_ratio": round(progress.COMPLETE_RATIO * 100),
+        "near_end_min_ratio": round(progress.NEAR_END_MIN_RATIO * 100),
+        "near_end_seconds": progress.NEAR_END_SECONDS,
+        "chunk_size": _format_size(cfg.UPLOAD_CHUNK_SIZE),
+        "max_upload_size": _format_size(cfg.MAX_UPLOAD_BYTES),
+        "max_cover_mb": max(1, int(cfg.MAX_COVER_BYTES) // (1024 * 1024)),
+        "transcode_max_width": int(cfg.TRANSCODE_MAX_WIDTH),
+        "transcode_max_height": int(cfg.TRANSCODE_MAX_HEIGHT),
+        "trash_days": int(cfg.TRASH_RETENTION_DAYS),
+        "session_days": int(cfg.PERMANENT_SESSION_LIFETIME.days),
+        "timezone": cfg.TIMEZONE,
+        "video_formats": " / ".join(cfg.ALLOWED_VIDEO_EXTS),
+        "reminder_time": cfg.REMINDER_TIME,
+        "reminder_grace_minutes": int(cfg.REMINDER_GRACE_MINUTES),
+        "reminder_max_attempts": int(cfg.REMINDER_MAX_ATTEMPTS),
+        "reminder_backoff": " / ".join(_format_delay(s) for s in cfg.REMINDER_RETRY_BACKOFF),
+        "login_max_failures": MAX_FAILURES,
+        "login_lock_minutes": WINDOW_MINUTES,
+    }
+    return render_template(
+        "manual.html",
+        active_nav="manual",
+        page_title="使用手册",
+        manual=manual,
+    )
+
+
 @bp.get("/settings")
 @login_required
 def settings_page():
@@ -153,6 +202,13 @@ def settings_page():
     active_tokens = [t for t in tokens if t["revoked_at"] is None]
     revoked_tokens = [t for t in tokens if t["revoked_at"] is not None]
     logs = reminders.recent_reminders(conn, limit=14)
+    feishu_ready = reminders.feishu_configured(cfg)
+    if not feishu_ready:
+        reminder_state = "unconfigured"
+    elif cfg.REMINDER_ENABLED:
+        reminder_state = "enabled"
+    else:
+        reminder_state = "disabled"
     return render_template(
         "settings.html",
         active_nav="settings",
@@ -160,5 +216,6 @@ def settings_page():
         active_tokens=active_tokens,
         revoked_tokens=revoked_tokens,
         reminder_logs=logs,
-        feishu_ready=reminders.feishu_configured(cfg),
+        feishu_ready=feishu_ready,
+        reminder_state=reminder_state,
     )

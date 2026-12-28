@@ -61,6 +61,12 @@
               <span class="nav-link-title">设置</span>
             </a>
           </li>
+          <li class="nav-item {{ 'active' if nav == 'manual' else '' }}">
+            <a class="nav-link" href="{{ url_for('main.manual_page') }}" {% if nav == 'manual' %}aria-current="page"{% endif %}>
+              <span class="nav-link-icon">{{ icon('help', 20) }}</span>
+              <span class="nav-link-title">使用手册</span>
+            </a>
+          </li>
         </ul>
 
         <div class="cd-sidebar-foot">

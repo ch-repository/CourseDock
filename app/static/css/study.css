@@ -531,44 +531,12 @@
   color: var(--tblr-warning);
 }
 .episode-desc {
-  margin: 0.65rem 0 0.85rem;
+  margin: 0.65rem 0 0;
   color: var(--tblr-secondary);
   font-size: 0.88rem;
   line-height: 1.7;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-.episode-help {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem 1rem;
-  padding-top: 0.8rem;
-  color: var(--tblr-secondary);
-  font-size: 0.78rem;
-  border-top: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
-}
-.episode-help kbd {
-  display: inline-block;
-  min-width: 1.4rem;
-  padding: 0.08rem 0.35rem;
-  color: var(--tblr-body-color);
-  font-family: inherit;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-align: center;
-  background: var(--tblr-bg-surface-secondary, #eef2f6);
-  border: 1px solid var(--tblr-border-color);
-  border-bottom-width: 2px;
-  border-radius: 0.35rem;
-}
-.autosave-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-left: auto;
-  color: var(--tblr-success);
-  font-weight: 500;
 }
 
 /* ---------------------------------------------------------------- playlist */
@@ -771,9 +739,6 @@
   .player-endcard p {
     font-size: 0.78rem;
   }
-  .episode-help .autosave-note {
-    margin-left: 0;
-  }
   .study-top .btn-list {
     width: 100%;
   }
@@ -810,8 +775,6 @@
   .episode-heading-main h2 { font-size: 1.25rem; }
   .episode-index { font-size: 0.875rem; }
   .episode-desc { font-size: 0.9375rem; }
-  .episode-help { font-size: 0.875rem; }
-  .episode-help kbd { font-size: 0.875rem; }
   .pl-title { font-size: 1rem; }
   .pl-num { font-size: 0.875rem; }
   .pl-meta { font-size: 0.875rem; }
@@ -859,9 +822,6 @@
   .player-endcard h3 { font-size: 1.15rem; }
   .player-endcard p { font-size: 0.875rem; }
   .episode-desc { font-size: 1rem; }
-  .episode-help { padding-top: 0.7rem; }
-  .episode-help > span:not(.autosave-note) { display: none; }
-  .episode-help .autosave-note { margin-left: 0; }
   .playlist-card .card-footer { padding: 0.75rem 1rem; }
   .study-top .btn-list { width: 100%; }
 }

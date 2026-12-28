@@ -111,6 +111,8 @@
         const remaining = tokenList.querySelectorAll('.token-item[data-token-id]').length;
         const badge = document.getElementById('token-count-badge');
         if (badge) badge.textContent = remaining + ' 个有效';
+        const jumpBadge = document.getElementById('jump-token-badge');
+        if (jumpBadge) jumpBadge.textContent = remaining + ' 个有效';
         if (!remaining) {
           const empty = document.createElement('div');
           empty.className = 'empty-inline';
