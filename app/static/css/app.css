@@ -561,6 +561,17 @@ code {
   color: var(--tblr-secondary);
   font-size: 0.72rem;
 }
+.te-extra {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0 0.32rem;
+  color: color-mix(in oklab, var(--tblr-primary) 72%, var(--tblr-body-color));
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.5;
+  background: color-mix(in oklab, var(--tblr-primary) 10%, transparent);
+  border-radius: 999px;
+}
 .te-check {
   display: inline-flex;
   align-items: center;
@@ -1230,6 +1241,7 @@ code {
   }
   .te-meta,
   .te-skip { font-size: 0.875rem; }
+  .te-extra { font-size: 0.75rem; }
   .te-go { width: var(--cd-tap); height: var(--cd-tap); }
   .te-check { width: 1.75rem; height: 1.75rem; }
 

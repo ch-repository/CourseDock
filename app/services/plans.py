@@ -156,6 +156,14 @@ def _item_status(episode, plan_date: date, kind: str, today: date, tz_name: str)
     return "pending"
 
 
+def _legacy_extra_ids(conn, plan, plan_date: date, episode_ids: list[int]) -> set[int]:
+    weekdays = set(int(x) for x in plan["weekdays"].split(",") if x)
+    if not _is_study_day(plan_date, weekdays, _rest_days(conn, plan["id"]), _plan_pauses(conn, plan["id"])):
+        return {int(x) for x in episode_ids}
+    base_count = min(int(plan["episodes_per_day"]), len(episode_ids))
+    return {int(x) for x in episode_ids[base_count:]}
+
+
 def _build_day_entry(
     conn,
     plan,
@@ -165,10 +173,14 @@ def _build_day_entry(
     today: date,
     snapshot_source: str = "auto",
     index_map: dict[int, int] | None = None,
+    extra_ids: list[int] | None = None,
 ) -> dict | None:
     tz_name = plan["timezone"] or "Asia/Shanghai"
     if index_map is None:
         index_map = _ready_index_map(conn, plan["course_id"])
+    extra_set = {int(x) for x in (extra_ids or [])}
+    if kind == "snapshot" and snapshot_source == "manual" and not extra_set:
+        extra_set = _legacy_extra_ids(conn, plan, plan_date, episode_ids)
     entries = []
     for episode_id in episode_ids:
         episode = courses.get_episode(conn, int(episode_id))
@@ -188,6 +200,7 @@ def _build_day_entry(
                 "completed": bool(episode["completed"]),
                 "skipped": bool(episode["skipped"]),
                 "completed_at": episode["completed_at"],
+                "is_extra": int(episode["id"]) in extra_set,
             }
         )
     if not entries:
@@ -196,14 +209,24 @@ def _build_day_entry(
     done_count = sum(1 for e in entries if e["status"] in ("done", "skipped"))
     pending = [e for e in entries if e["status"] not in ("done", "skipped")]
     pending_count = len(pending)
+    planned = [e for e in entries if not e["is_extra"]]
+    extras = [e for e in entries if e["is_extra"]]
+    planned_pending = [e for e in planned if e["status"] not in ("done", "skipped")]
+    extra_pending = [e for e in extras if e["status"] not in ("done", "skipped")]
+    planned_done_count = len(planned) - len(planned_pending)
+    extra_done_count = len(extras) - len(extra_pending)
+    required = planned if planned else entries
+    required_pending = planned_pending if planned else pending
+    required_pending_count = len(required_pending)
+    required_pending_duration = sum(e["duration"] for e in required_pending)
     if kind == "future":
         day_status = "upcoming"
     elif plan_date > today:
         day_status = "upcoming"
     elif plan_date == today:
-        day_status = "done" if pending_count == 0 else "today"
+        day_status = "done" if required_pending_count == 0 else "today"
     else:
-        day_status = "done" if pending_count == 0 else "missed"
+        day_status = "done" if required_pending_count == 0 else "missed"
     link_episode = pending[0]["id"] if pending else entries[0]["id"]
     indices = [e["index"] for e in entries if e["index"]]
     return {
@@ -218,6 +241,18 @@ def _build_day_entry(
         "total_count": len(entries),
         "done_count": done_count,
         "pending_count": pending_count,
+        "planned_count": len(planned),
+        "planned_done_count": planned_done_count,
+        "planned_pending_count": len(planned_pending),
+        "planned_pending_duration": sum(e["duration"] for e in planned_pending),
+        "extra_count": len(extras),
+        "extra_done_count": extra_done_count,
+        "extra_pending_count": len(extra_pending),
+        "extra_pending_duration": sum(e["duration"] for e in extra_pending),
+        "required_count": len(required),
+        "required_done_count": sum(1 for e in required if e["status"] in ("done", "skipped")),
+        "required_pending_count": required_pending_count,
+        "required_pending_duration": required_pending_duration,
         "total_duration": sum(e["duration"] for e in entries),
         "pending_duration": sum(e["duration"] for e in pending),
         "range_label": episode_range_label(indices),
@@ -284,7 +319,7 @@ def materialize_plan(conn, plan_id: int, today: date, freeze_today: bool = True,
                 ids = [int(r["id"]) for r in picked]
                 if row is not None:
                     conn.execute(
-                        "UPDATE daily_plans SET episode_ids = ?, source = 'auto', updated_at = ? WHERE plan_id = ? AND plan_date = ?",
+                        "UPDATE daily_plans SET episode_ids = ?, extra_ids = '[]', source = 'auto', updated_at = ? WHERE plan_id = ? AND plan_date = ?",
                         (json.dumps(ids), now, plan_id, key),
                     )
                 else:
@@ -508,24 +543,30 @@ def add_extra_to_today(conn, plan_id: int, today: date, count: int | None = None
             "SELECT * FROM daily_plans WHERE plan_id = ? AND plan_date = ?", (plan_id, today.isoformat())
         ).fetchone()
         existing_ids = courses.parse_episode_ids(row["episode_ids"]) if row else []
+        existing_extra_ids = courses.parse_episode_ids(row["extra_ids"]) if row else []
+        if row is not None and row["source"] == "manual" and not existing_extra_ids and existing_ids:
+            legacy = _legacy_extra_ids(conn, plan, today, existing_ids)
+            existing_extra_ids = [ep_id for ep_id in existing_ids if ep_id in legacy]
         exclude = set(existing_ids)
         remaining = [r for r in _select_remaining(conn, int(plan["course_id"])) if int(r["id"]) not in exclude]
         picked = remaining[:amount]
         if not picked:
             raise PlanError("没有更多未完成的剧集可以加入今天")
-        new_ids = existing_ids + [int(r["id"]) for r in picked]
+        picked_ids = [int(r["id"]) for r in picked]
+        new_ids = existing_ids + picked_ids
+        new_extra_ids = existing_extra_ids + picked_ids
         if row is None:
             conn.execute(
                 """
-                INSERT INTO daily_plans (plan_id, plan_date, episode_ids, source, created_at, updated_at)
-                VALUES (?, ?, ?, 'manual', ?, ?)
+                INSERT INTO daily_plans (plan_id, plan_date, episode_ids, extra_ids, source, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 'manual', ?, ?)
                 """,
-                (plan_id, today.isoformat(), json.dumps(new_ids), now, now),
+                (plan_id, today.isoformat(), json.dumps(new_ids), json.dumps(new_extra_ids), now, now),
             )
         else:
             conn.execute(
-                "UPDATE daily_plans SET episode_ids = ?, source = 'manual', updated_at = ? WHERE plan_id = ? AND plan_date = ?",
-                (json.dumps(new_ids), now, plan_id, today.isoformat()),
+                "UPDATE daily_plans SET episode_ids = ?, extra_ids = ?, source = 'manual', updated_at = ? WHERE plan_id = ? AND plan_date = ?",
+                (json.dumps(new_ids), json.dumps(new_extra_ids), now, plan_id, today.isoformat()),
             )
         return len(picked)
 
@@ -557,6 +598,7 @@ def today_entries(conn, today: date, freeze: bool = True) -> list[dict]:
             kind="snapshot",
             today=today,
             snapshot_source=row["source"],
+            extra_ids=courses.parse_episode_ids(row["extra_ids"]),
         )
         if entry is not None:
             result.append(entry)
@@ -656,6 +698,7 @@ def month_calendar(conn, year: int, month: int, today: date) -> dict:
                 today=today,
                 snapshot_source=snap["source"],
                 index_map=index_map,
+                extra_ids=courses.parse_episode_ids(snap["extra_ids"]),
             )
             if entry is not None:
                 events.setdefault(snap["plan_date"], []).append(entry)

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from app.db import connect_db, transaction
+from app.db import connect_db, init_db_path, transaction
 from app.services import courses as course_service, plans, progress as progress_service
 from app.timeutil import combine_local, local_today, to_iso
 from tests.util import csrf_of, insert_course_with_episodes, insert_episode, login_client, make_app
@@ -204,7 +204,11 @@ def test_on_time_history_late_completion_and_extra_today(env):
     assert entry_ids(entry) == eps[4:8]
     assert entry["source"] == "manual"
     assert [e["status"] for e in entry["episodes"]] == ["done", "done", "pending", "pending"]
-    assert entry["status"] == "today"
+    # base plan is complete; extra episodes still pending do not reopen the day
+    assert entry["status"] == "done"
+    assert (entry["planned_count"], entry["planned_done_count"], entry["planned_pending_count"]) == (2, 2, 0)
+    assert (entry["extra_count"], entry["extra_done_count"], entry["extra_pending_count"]) == (2, 0, 2)
+    assert [e["is_extra"] for e in entry["episodes"]] == [False, False, True, True]
     # the two pending extras become the earliest unfinished episodes, so Friday's forecast repeats them
     cal2 = plans.month_calendar(conn, 2026, 1, THU)
     _, fri_ev = calendar_event(cal2, FRI)
@@ -220,9 +224,124 @@ def test_on_time_history_late_completion_and_extra_today(env):
     final_entry = plans.today_entries(conn, THU)[0]
     assert len(final_entry["episodes"]) == 6
     assert final_entry["status"] == "done" and final_entry["pending_count"] == 0
+    assert final_entry["planned_done_count"] == 2 and final_entry["extra_done_count"] == 4
+    assert final_entry["extra_pending_count"] == 0
     cal3 = plans.month_calendar(conn, 2026, 1, THU)
     assert calendar_event(cal3, FRI)[1] == []
     assert cal3["current_plans"][0]["projected_finish"] is None
+
+
+def test_extra_does_not_turn_completed_plan_day_into_missed(env):
+    app, conn = env
+    course_id, eps = insert_course_with_episodes(conn, n=12, title="加餐判定")
+    plan_id = plans.create_plan(conn, course_id, MON, [1, 2, 3, 4, 5, 6, 7], 2, today=MON)
+    assert plans.add_extra_to_today(conn, plan_id, MON, count=2) == 2
+    row = conn.execute(
+        "SELECT * FROM daily_plans WHERE plan_id = ? AND plan_date = ?", (plan_id, MON.isoformat())
+    ).fetchone()
+    assert json.loads(row["extra_ids"]) == eps[2:4]
+
+    # 周一完成计划内 2 集 + 1 集加餐，最后一集加餐留到周二
+    for ep_id in (eps[0], eps[1], eps[2]):
+        mark_done(conn, ep_id, MON)
+    mon_entry = plans.today_entries(conn, MON)[0]
+    assert mon_entry["status"] == "done"
+    assert (
+        mon_entry["planned_count"],
+        mon_entry["planned_done_count"],
+        mon_entry["planned_pending_count"],
+    ) == (2, 2, 0)
+    assert (
+        mon_entry["extra_count"],
+        mon_entry["extra_done_count"],
+        mon_entry["extra_pending_count"],
+    ) == (2, 1, 1)
+    assert [e["is_extra"] for e in mon_entry["episodes"]] == [False, False, True, True]
+
+    # 周二先顺延没看完的加餐；之后看历史，周一仍算完成，延期完成的只是加餐那一集
+    tue = plans.today_entries(conn, TUE)[0]
+    assert entry_ids(tue) == eps[3:5]
+    mark_done(conn, eps[3], TUE)
+    mark_done(conn, eps[4], TUE)
+    cal = plans.month_calendar(conn, 2026, 1, TUE)
+    _, mon_ev = calendar_event(cal, MON)
+    ev = mon_ev[0]
+    assert ev["status"] == "done"
+    assert [e["status"] for e in ev["episodes"]] == ["done", "done", "done", "late"]
+    assert ev["done_count"] == 3 and ev["pending_count"] == 1
+    assert ev["planned_pending_count"] == 0 and ev["required_pending_count"] == 0
+    assert ev["extra_pending_count"] == 1
+
+
+def test_extra_day_still_missed_when_planned_quota_unfinished(env):
+    app, conn = env
+    course_id, eps = insert_course_with_episodes(conn, n=6, title="加餐未完成计划")
+    plan_id = plans.create_plan(conn, course_id, MON, [1, 2, 3, 4, 5, 6, 7], 2, today=MON)
+    plans.add_extra_to_today(conn, plan_id, MON, count=2)
+    # 只完成计划内 1 集和 1 集加餐，计划内仍有 1 集未完成
+    mark_done(conn, eps[0], MON)
+    mark_done(conn, eps[2], MON)
+    cal = plans.month_calendar(conn, 2026, 1, TUE)
+    _, mon_ev = calendar_event(cal, MON)
+    ev = mon_ev[0]
+    assert ev["status"] == "missed"
+    assert ev["planned_done_count"] == 1 and ev["planned_pending_count"] == 1
+    assert ev["extra_done_count"] == 1 and ev["extra_pending_count"] == 1
+    assert ev["required_pending_count"] == 1
+
+
+def test_legacy_manual_snapshot_without_extra_ids_infers_extras(env):
+    app, conn = env
+    course_id, eps = insert_course_with_episodes(conn, n=6, title="旧快照兼容")
+    plan_id = plans.create_plan(conn, course_id, MON, [1, 2, 3, 4, 5, 6, 7], 2, today=MON)
+    plans.add_extra_to_today(conn, plan_id, MON, count=2)
+    # 模拟旧版本只写了 source='manual'、没有 extra_ids 的快照
+    with transaction(conn):
+        conn.execute(
+            "UPDATE daily_plans SET extra_ids = '[]' WHERE plan_id = ? AND plan_date = ?",
+            (plan_id, MON.isoformat()),
+        )
+    for ep_id in (eps[0], eps[1], eps[2]):
+        mark_done(conn, ep_id, MON)
+    cal = plans.month_calendar(conn, 2026, 1, TUE)
+    _, mon_ev = calendar_event(cal, MON)
+    ev = mon_ev[0]
+    assert ev["source"] == "manual"
+    assert [e["is_extra"] for e in ev["episodes"]] == [False, False, True, True]
+    assert ev["status"] == "done"
+    assert ev["planned_done_count"] == 2
+    assert ev["extra_done_count"] == 1 and ev["extra_pending_count"] == 1
+
+
+def test_init_db_migrates_legacy_daily_plans_table(tmp_path):
+    db_path = tmp_path / "legacy.sqlite3"
+    conn = connect_db(db_path)
+    conn.executescript(
+        """
+        CREATE TABLE daily_plans (
+            plan_id INTEGER NOT NULL,
+            plan_date TEXT NOT NULL,
+            episode_ids TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'auto',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (plan_id, plan_date)
+        );
+        INSERT INTO daily_plans (plan_id, plan_date, episode_ids, source, created_at, updated_at)
+        VALUES (1, '2026-01-05', '[1, 2]', 'manual', '2026-01-05T00:00:00Z', '2026-01-05T00:00:00Z');
+        """
+    )
+    conn.close()
+    init_db_path(db_path)
+    init_db_path(db_path)
+    conn = connect_db(db_path)
+    columns = {r["name"] for r in conn.execute("PRAGMA table_info(daily_plans)").fetchall()}
+    row = conn.execute("SELECT episode_ids, extra_ids FROM daily_plans").fetchone()
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    conn.close()
+    assert "extra_ids" in columns
+    assert row["episode_ids"] == "[1, 2]" and row["extra_ids"] == "[]"
+    assert version == 2
 
 
 def test_extra_on_rest_day_creates_manual_snapshot(env):
@@ -237,6 +356,8 @@ def test_extra_on_rest_day_creates_manual_snapshot(env):
     assert added == 1
     entry = plans.today_entries(conn, MON)[0]
     assert entry_ids(entry) == eps[0:1] and entry["source"] == "manual"
+    assert entry["planned_count"] == 0 and entry["extra_count"] == 1
+    assert [e["is_extra"] for e in entry["episodes"]] == [True]
     # while the extra episode is unfinished it stays first in line for Saturday
     cal = plans.month_calendar(conn, 2026, 1, MON)
     cell = next(d for d in cal["days"] if d["iso"] == SAT.isoformat())
@@ -560,6 +681,14 @@ def test_http_plan_flows_and_dashboard(tmp_path):
     assert dates == [today.isoformat()]
     ids = snapshot_ids(conn_db(app), plan_id, today)
     assert len(ids) == 3
+    cal_after = client.get(f"/calendar?month={today.isoformat()[:7]}").get_data(as_text=True)
+    match = re.search(r'<script id="calendar-data" type="application/json">(.*?)</script>', cal_after, re.S)
+    after_ev = json.loads(match.group(1))["days"][today.isoformat()]["events"][0]
+    assert after_ev["planned_count"] == 2 and after_ev["extra_count"] == 1
+    assert [e["is_extra"] for e in after_ev["episodes"]] == [False, False, True]
+    dash_after = client.get("/").get_data(as_text=True)
+    assert "今日加餐 0/1" in dash_after
+    assert "待学 2 集 · 加餐 1 集" in dash_after
 
     # update / rest day / pause / resume / end
     resp = client.post(f"/plans/{plan_id}/update", data={"csrf_token": csrf, "weekdays": ["6", "7"], "episodes_per_day": "3"})

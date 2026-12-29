@@ -34,10 +34,11 @@ def dashboard():
         "completed_total": sum(c["summary"]["completed_count"] for c in cards),
         "watched_seconds": sum(c["summary"]["watched_seconds"] for c in cards),
         "today_watched_seconds": progress.get_watch_seconds(conn, g.user["id"], today),
-        "today_total": sum(e["total_count"] for e in entries),
-        "today_done": sum(e["done_count"] for e in entries),
-        "today_pending": sum(e["pending_count"] for e in entries),
-        "today_duration": sum(e["pending_duration"] for e in entries),
+        "today_total": sum(e["required_count"] for e in entries),
+        "today_done": sum(e["required_done_count"] for e in entries),
+        "today_pending": sum(e["required_pending_count"] for e in entries),
+        "today_duration": sum(e["required_pending_duration"] for e in entries),
+        "today_extra_pending": sum(e["extra_pending_count"] for e in entries if e["planned_count"]),
     }
     return render_template(
         "dashboard.html",
@@ -98,6 +99,12 @@ def calendar_page():
                         "total_count": ev["total_count"],
                         "done_count": ev["done_count"],
                         "pending_count": ev["pending_count"],
+                        "planned_count": ev["planned_count"],
+                        "planned_done_count": ev["planned_done_count"],
+                        "planned_pending_count": ev["planned_pending_count"],
+                        "extra_count": ev["extra_count"],
+                        "extra_done_count": ev["extra_done_count"],
+                        "extra_pending_count": ev["extra_pending_count"],
                         "total_duration": ev["total_duration"],
                         "pending_duration": ev["pending_duration"],
                         "range_label": ev["range_label"],
@@ -110,6 +117,7 @@ def calendar_page():
                                 "duration": ep["duration"],
                                 "status": ep["status"],
                                 "position": ep["position"],
+                                "is_extra": ep["is_extra"],
                             }
                             for ep in ev["episodes"]
                         ],

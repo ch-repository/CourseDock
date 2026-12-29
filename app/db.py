@@ -22,11 +22,23 @@ def connect_db(path: str | Path) -> sqlite3.Connection:
     return conn
 
 
+def _ensure_schema_columns(conn: sqlite3.Connection) -> None:
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(daily_plans)").fetchall()}
+    if "extra_ids" in columns:
+        return
+    try:
+        conn.execute("ALTER TABLE daily_plans ADD COLUMN extra_ids TEXT NOT NULL DEFAULT '[]'")
+    except sqlite3.OperationalError as exc:
+        if "duplicate column" not in str(exc).lower():
+            raise
+
+
 def init_db_path(path: str | Path) -> None:
     conn = connect_db(path)
     try:
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
-        conn.execute("PRAGMA user_version = 1")
+        _ensure_schema_columns(conn)
+        conn.execute("PRAGMA user_version = 2")
     finally:
         conn.close()
 

@@ -112,8 +112,13 @@
     if (ev.range_label) metaParts.push(ev.range_label);
     metaParts.push('共 ' + episodeCount + ' 集');
     metaParts.push('预计 ' + CD.formatDurationCn(ev.total_duration));
-    if (ev.kind !== 'future' && ev.total_count > ev.pending_count) {
-      metaParts.push('已完成 ' + ev.done_count + '/' + ev.total_count);
+    if (ev.kind !== 'future') {
+      if (ev.extra_count > 0) {
+        if (ev.planned_count > 0) metaParts.push('计划 ' + ev.planned_done_count + '/' + ev.planned_count);
+        metaParts.push('加餐 ' + ev.extra_done_count + '/' + ev.extra_count);
+      } else if (ev.total_count > ev.pending_count) {
+        metaParts.push('已完成 ' + ev.done_count + '/' + ev.total_count);
+      }
     }
     card.appendChild(el('div', 'day-event-meta', metaParts.join(' · ')));
 
@@ -133,6 +138,7 @@
       link.appendChild(el('span', 'day-ep-index', pad2(ep.index || (index + 1))));
       link.appendChild(el('span', 'day-ep-title', ep.title));
       link.appendChild(el('span', 'day-ep-dur', CD.formatTime(ep.duration)));
+      if (ep.is_extra) link.appendChild(el('span', 'day-ep-extra', '加餐'));
       let stateText = episodeStateText(ep, ev);
       if (hasProgress && stateText === '待学习') stateText = '已看 ' + Math.min(99, Math.round(pct)) + '%';
       if (stateText) link.appendChild(el('span', 'day-ep-state', stateText));
@@ -182,6 +188,11 @@
       const note = el('div', 'day-note');
       note.appendChild(el('span', 'day-note-mark', '!'));
       note.appendChild(el('span', '', '有未完成的任务，未看完的内容已自动回到之后的安排。'));
+      card.appendChild(note);
+    } else if (ev.status === 'done' && ev.extra_pending_count > 0) {
+      const note = el('div', 'day-note');
+      note.appendChild(el('span', 'day-note-mark', 'i'));
+      note.appendChild(el('span', '', '计划任务已完成；未完成的加餐会自动顺延到之后的安排。'));
       card.appendChild(note);
     }
     return card;

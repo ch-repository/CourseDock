@@ -118,6 +118,7 @@ def test_manual_documents_watch_totals_and_skipped_stats(env):
     assert "已启用（Webhook 已配置且定时任务开启）" in html
     assert "已关闭（Webhook 已配置但定时任务关闭）" in html
     assert "未配置（缺少 Webhook）" in html
+    assert "没看完的加餐不会把这一天记为「未完成」" in html
 
 
 def test_manual_link_in_global_sidebar(env):

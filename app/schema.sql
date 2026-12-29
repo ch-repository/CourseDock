@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS daily_plans (
     plan_id INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
     plan_date TEXT NOT NULL,
     episode_ids TEXT NOT NULL,
+    extra_ids TEXT NOT NULL DEFAULT '[]',
     source TEXT NOT NULL DEFAULT 'auto',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,

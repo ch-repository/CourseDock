@@ -29,7 +29,8 @@
             <div class="stat-label">今日任务</div>
             <div class="stat-value">{{ stats.today_done }}<span class="stat-dim"> / {{ stats.today_total }} 集</span></div>
             <div class="stat-note">
-              {% if stats.today_pending %}还有 {{ stats.today_pending }} 集待学 · 约 {{ stats.today_duration|fmt_duration_cn }}
+              {% if stats.today_pending %}还有 {{ stats.today_pending }} 集待学 · 约 {{ stats.today_duration|fmt_duration_cn }}{% if stats.today_extra_pending %}（另有加餐 {{ stats.today_extra_pending }} 集）{% endif %}
+              {% elif stats.today_total and stats.today_extra_pending %}计划任务全部完成 · 加餐还有 {{ stats.today_extra_pending }} 集待学
               {% elif stats.today_total %}今日任务全部完成
               {% else %}今天没有排课{% endif %}
             </div>
@@ -91,7 +92,10 @@
                 <a class="course-kicker" href="{{ url_for('courses.study_page', course_id=entry.course_id) }}">{{ entry.course_title }}</a>
               </div>
               <span class="pill pill-{{ 'done' if entry.status == 'done' else 'today' }} ms-auto">
-                {% if entry.status == 'done' %}{{ icon('check', 13) }} 今日已完成{% else %}待学 {{ entry.pending_count }} 集{% endif %}
+                {% if entry.status == 'done' and entry.planned_count and entry.extra_pending_count %}{{ icon('check', 13) }} 计划已完成 · 加餐待学 {{ entry.extra_pending_count }} 集
+                {% elif entry.status == 'done' %}{{ icon('check', 13) }} 今日已完成
+                {% elif entry.planned_count and entry.extra_pending_count %}待学 {{ entry.planned_pending_count }} 集 · 加餐 {{ entry.extra_pending_count }} 集
+                {% else %}待学 {{ entry.pending_count }} 集{% endif %}
               </span>
             </div>
             <div class="card-body">
@@ -99,7 +103,7 @@
                 {{ entry.range_label }}
                 <span class="dot-sep">·</span>
                 {% if entry.pending_count %}约 {{ entry.pending_duration|fmt_duration_cn }}{% else %}共 {{ entry.total_duration|fmt_duration_cn }}{% endif %}
-                {% if entry.source == 'manual' %}<span class="dot-sep">·</span><span>今日加餐</span>{% endif %}
+                {% if entry.extra_count %}<span class="dot-sep">·</span><span>今日加餐 {{ entry.extra_done_count }}/{{ entry.extra_count }}</span>{% endif %}
               </div>
               <ul class="today-episodes">
                 {% for ep in entry.episodes %}
@@ -111,7 +115,7 @@
                   <span class="te-index">{{ "%02d"|format(ep.index or loop.index) }}</span>
                   <span class="te-main">
                     <span class="te-title">{{ ep.title }}</span>
-                    <span class="te-meta">{% if ep_partial %}已看 {{ ep.position|fmt_duration }} / {{ ep.duration|fmt_duration }}{% else %}{{ ep.duration|fmt_duration }}{% endif %}</span>
+                    <span class="te-meta">{% if ep.is_extra %}<span class="te-extra">加餐</span>{% endif %}{% if ep_partial %}已看 {{ ep.position|fmt_duration }} / {{ ep.duration|fmt_duration }}{% else %}{{ ep.duration|fmt_duration }}{% endif %}</span>
                   </span>
                   {% if ep.status == 'done' %}
                   <span class="te-check" role="img" aria-label="已完成" title="已完成">{{ icon('check', 15) }}</span>
@@ -125,8 +129,9 @@
               </ul>
             </div>
             <div class="card-footer today-card-foot">
-              <a class="btn {{ 'btn-outline-secondary' if entry.status == 'done' else 'btn-primary' }} btn-sm" href="{{ entry.link }}">
-                {{ icon('play', 15, 'me-1') }} {% if entry.status == 'done' %}再看一遍{% else %}开始学习{% endif %}
+              {% set extra_pending = entry.status == 'done' and entry.planned_count and entry.extra_pending_count %}
+              <a class="btn {{ 'btn-outline-secondary' if entry.status == 'done' and not extra_pending else 'btn-primary' }} btn-sm" href="{{ entry.link }}">
+                {{ icon('play', 15, 'me-1') }} {% if extra_pending %}继续加餐{% elif entry.status == 'done' %}再看一遍{% else %}开始学习{% endif %}
               </a>
               <form method="post" action="{{ url_for('plans.add_extra', plan_id=entry.plan_id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
