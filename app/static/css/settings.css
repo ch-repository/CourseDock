@@ -4,7 +4,7 @@
   margin-bottom: 0.15rem;
 }
 
-/* ---------------------------------------------------------------- header & jump nav */
+/* ---------------------------------------------------------------- header & tabs */
 
 .settings-header-row {
   display: flex;
@@ -17,12 +17,23 @@
   flex: 1 1 18rem;
 }
 
-.settings-jump {
+.settings-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
 }
-.settings-jump-link {
+.settings-tabs.is-fade-left,
+.settings-tabs.is-fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--tabs-fade-l, 0px), #000 calc(100% - var(--tabs-fade-r, 0px)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--tabs-fade-l, 0px), #000 calc(100% - var(--tabs-fade-r, 0px)), transparent 100%);
+}
+.settings-tabs.is-fade-left {
+  --tabs-fade-l: 1rem;
+}
+.settings-tabs.is-fade-right {
+  --tabs-fade-r: 1rem;
+}
+.settings-tab {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -37,39 +48,30 @@
   border-radius: 999px;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
-.settings-jump-link:hover {
+.settings-tab:hover {
   color: var(--tblr-primary);
   background: color-mix(in oklab, var(--tblr-primary) 4%, var(--tblr-bg-surface));
   border-color: color-mix(in oklab, var(--tblr-primary) 35%, var(--tblr-border-color));
 }
-.settings-jump-link.is-active {
+.settings-tab.is-active,
+.settings-tab[aria-selected="true"] {
   color: var(--tblr-primary);
   font-weight: 600;
   background: color-mix(in oklab, var(--tblr-primary) 9%, var(--tblr-bg-surface));
   border-color: color-mix(in oklab, var(--tblr-primary) 45%, var(--tblr-border-color));
 }
-.settings-jump-link.is-active .icon {
+.settings-tab.is-active .icon,
+.settings-tab[aria-selected="true"] .icon {
   color: var(--tblr-primary);
 }
-.settings-jump-link:focus-visible {
+.settings-tab:focus-visible {
   outline: 2px solid color-mix(in oklab, var(--tblr-primary) 65%, #fff);
   outline-offset: 1px;
 }
-.settings-jump.is-fade-left,
-.settings-jump.is-fade-right {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--nav-fade-l, 0px), #000 calc(100% - var(--nav-fade-r, 0px)), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--nav-fade-l, 0px), #000 calc(100% - var(--nav-fade-r, 0px)), transparent 100%);
-}
-.settings-jump.is-fade-left {
-  --nav-fade-l: 1.25rem;
-}
-.settings-jump.is-fade-right {
-  --nav-fade-r: 1.25rem;
-}
-.settings-jump-link .icon {
+.settings-tab .icon {
   color: var(--tblr-secondary);
 }
-.settings-jump-link:hover .icon {
+.settings-tab:hover .icon {
   color: var(--tblr-primary);
 }
 .sj-badge {
@@ -95,46 +97,13 @@
   background: color-mix(in oklab, var(--tblr-secondary) 16%, transparent);
 }
 
-/* ---------------------------------------------------------------- sections */
+/* ---------------------------------------------------------------- panels */
 
-.settings-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
+.settings-panels {
+  min-width: 0;
 }
-.settings-section {
-  scroll-margin-top: 4.5rem;
-}
-.settings-section-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin-bottom: 0.7rem;
-}
-.settings-section-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.1rem;
-  height: 2.1rem;
-  color: var(--tblr-primary);
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: color-mix(in oklab, var(--tblr-primary) 10%, transparent);
-  border-radius: 0.65rem;
-}
-.settings-section-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  line-height: 1.35;
-}
-.settings-section-sub {
-  margin-top: 0.15rem;
-  font-size: 0.82rem;
-  line-height: 1.55;
+.settings-panel[hidden] {
+  display: none;
 }
 
 .settings-grid {
@@ -204,6 +173,61 @@
 
 /* ---------------------------------------------------------------- downloader guide */
 
+.settings-guide-card {
+  display: block;
+}
+.settings-guide-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: var(--tblr-card-cap-padding-y, 0.75rem) var(--tblr-card-cap-padding-x, 1rem);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--tblr-border-radius, 0.5rem);
+}
+.settings-guide-summary::-webkit-details-marker {
+  display: none;
+}
+.settings-guide-summary:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--tblr-primary) 65%, #fff);
+  outline-offset: -2px;
+}
+.settings-guide-summary-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.settings-guide-title {
+  display: flex;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.settings-guide-sub {
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.settings-guide-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--tblr-secondary);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.settings-guide-card[open] .settings-guide-chevron {
+  color: var(--tblr-primary);
+  transform: rotate(180deg);
+}
+.settings-guide-card[open] .settings-guide-summary {
+  border-bottom: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
+  border-radius: 0;
+}
 .settings-guide-card .card-body {
   display: flex;
   flex-direction: column;
@@ -357,7 +381,7 @@
   .settings-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .settings-jump-link {
+  .settings-tab {
     min-height: var(--cd-tap, 2.75rem);
     padding: 0.4rem 0.75rem;
     font-size: 0.9375rem;
@@ -365,19 +389,14 @@
   .sj-badge {
     font-size: 0.8125rem;
   }
-  .settings-section-num {
-    width: 2.3rem;
-    height: 2.3rem;
-    font-size: 0.875rem;
-  }
-  .settings-section-title {
-    font-size: 1.2rem;
-  }
-  .settings-section-sub {
-    font-size: 0.9375rem;
-  }
   .settings-card-head .card-title {
     font-size: 1.0625rem;
+  }
+  .settings-guide-title {
+    font-size: 1.0625rem;
+  }
+  .settings-guide-sub {
+    font-size: 0.9375rem;
   }
   .settings-fact dt {
     font-size: 0.875rem;
@@ -406,8 +425,9 @@
   .settings-header-row {
     align-items: stretch;
   }
-  .settings-jump {
+  .settings-tabs {
     flex-wrap: nowrap;
+    width: 100%;
     margin-inline: -0.15rem;
     padding: 0.15rem;
     overflow-x: auto;
@@ -416,13 +436,13 @@
     scroll-padding-inline: 0.15rem;
     -webkit-overflow-scrolling: touch;
   }
-  .settings-jump-link {
+  .settings-tab {
     flex-shrink: 0;
     white-space: nowrap;
     scroll-snap-align: center;
   }
-  .settings-sections {
-    gap: 1.4rem;
+  .settings-guide-summary {
+    padding: 0.9rem 1rem;
   }
   .settings-guide-steps {
     grid-template-columns: minmax(0, 1fr);
@@ -440,7 +460,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings-jump-link {
+  .settings-tab,
+  .settings-guide-chevron {
     transition: none;
   }
 }

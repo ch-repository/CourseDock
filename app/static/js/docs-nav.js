@@ -85,7 +85,6 @@
 
   function init() {
     initDocsNav(document.querySelector('.manual-toc-list'));
-    initDocsNav(document.querySelector('.settings-jump'));
   }
 
   if (document.readyState === 'loading') {

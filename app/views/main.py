@@ -217,6 +217,8 @@ def settings_page():
         reminder_state = "enabled"
     else:
         reminder_state = "disabled"
+    tab = request.args.get("tab", "reminder")
+    active_tab = tab if tab in ("reminder", "tokens", "account") else "reminder"
     return render_template(
         "settings.html",
         active_nav="settings",
@@ -226,4 +228,5 @@ def settings_page():
         reminder_logs=logs,
         feishu_ready=feishu_ready,
         reminder_state=reminder_state,
+        active_tab=active_tab,
     )

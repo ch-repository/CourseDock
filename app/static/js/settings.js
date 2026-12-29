@@ -1,6 +1,88 @@
 (function () {
   'use strict';
 
+  function initTabs() {
+    const tabs = Array.prototype.slice.call(document.querySelectorAll('.settings-tab[role="tab"]'));
+    if (!tabs.length) return;
+    const tablist = tabs[0].closest('.settings-tabs');
+    const names = tabs.map(function (tab) { return tab.getAttribute('aria-controls'); });
+    const panels = names.map(function (name) { return document.getElementById(name); });
+
+    function updateFade() {
+      if (!tablist) return;
+      const maxScroll = tablist.scrollWidth - tablist.clientWidth;
+      const scrollable = maxScroll > 2;
+      tablist.classList.toggle('is-fade-left', scrollable && tablist.scrollLeft > 2);
+      tablist.classList.toggle('is-fade-right', scrollable && tablist.scrollLeft < maxScroll - 2);
+    }
+
+    function activate(name, updateHash) {
+      const idx = names.indexOf(name);
+      if (idx === -1) return;
+      tabs.forEach(function (tab, i) {
+        const selected = i === idx;
+        tab.classList.toggle('is-active', selected);
+        tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach(function (panel, i) {
+        if (panel) panel.hidden = i !== idx;
+      });
+      if (updateHash) {
+        try {
+          history.replaceState(null, '', '#' + name);
+        } catch (err) {
+          window.location.hash = name;
+        }
+      }
+      try {
+        tabs[idx].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } catch (err) {
+        // 老旧浏览器不支持 scrollIntoView 参数时忽略
+      }
+      updateFade();
+    }
+
+    function hashName() {
+      const hash = (window.location.hash || '').replace(/^#/, '');
+      return names.indexOf(hash) !== -1 ? hash : null;
+    }
+
+    const initialHash = hashName();
+    if (initialHash) activate(initialHash, false);
+    updateFade();
+    if (tablist) {
+      tablist.addEventListener('scroll', updateFade, { passive: true });
+    }
+    window.addEventListener('resize', updateFade);
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function (event) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        activate(names[i], true);
+      });
+      tab.addEventListener('keydown', function (event) {
+        let next = null;
+        if (event.key === 'ArrowRight') next = (i + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        activate(names[next], true);
+        tabs[next].focus();
+      });
+    });
+
+    window.addEventListener('hashchange', function () {
+      const name = hashName();
+      if (name) activate(name, false);
+    });
+  }
+
+  initTabs();
+
   const data = window.CD && CD.readJSON('settings-data');
   if (!data) return;
 
@@ -111,8 +193,8 @@
         const remaining = tokenList.querySelectorAll('.token-item[data-token-id]').length;
         const badge = document.getElementById('token-count-badge');
         if (badge) badge.textContent = remaining + ' 个有效';
-        const jumpBadge = document.getElementById('jump-token-badge');
-        if (jumpBadge) jumpBadge.textContent = remaining + ' 个有效';
+        const tabBadge = document.getElementById('token-tab-badge');
+        if (tabBadge) tabBadge.textContent = remaining + ' 个有效';
         if (!remaining) {
           const empty = document.createElement('div');
           empty.className = 'empty-inline';

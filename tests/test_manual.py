@@ -119,6 +119,10 @@ def test_manual_documents_watch_totals_and_skipped_stats(env):
     assert "已关闭（Webhook 已配置但定时任务关闭）" in html
     assert "未配置（缺少 Webhook）" in html
     assert "没看完的加餐不会把这一天记为「未完成」" in html
+    assert "设置页分为「学习提醒」「下载器与 Token」「账号与安全」三个页签" in html
+    assert "「设置 → 下载器与 Token」" in html
+    assert "「设置 → 账号与安全」" in html
+    assert "「设置 → 学习提醒」" in html
 
 
 def test_manual_link_in_global_sidebar(env):

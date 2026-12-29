@@ -34,4 +34,4 @@ def change_password():
             conn.execute("DELETE FROM login_attempts")
         session["auth_version"] = new_version
         flash("密码已更新，其他设备上的登录会话已失效。", "success")
-    return redirect(url_for("main.settings_page"))
+    return redirect(url_for("main.settings_page", tab="account"))
