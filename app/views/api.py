@@ -6,7 +6,7 @@ from flask import Blueprint, g, jsonify, request
 
 from ..db import get_db
 from ..security import generate_upload_token, hash_token
-from ..services import courses, jobs, progress as progress_service, reminders, uploads
+from ..services import clockin as clockin_service, courses, jobs, progress as progress_service, reminders, uploads
 from ..timeutil import local_today, now_iso
 from . import api_error, get_cfg, login_required
 
@@ -398,3 +398,13 @@ def reminder_test():
     if not ok:
         return api_error(error or "发送测试提醒失败", 502)
     return jsonify({"ok": True, "message": "测试消息已发送，请到飞书群查看。"})
+
+
+@bp.post("/api/clockin")
+@login_required
+def clock_in():
+    try:
+        clockin_service.clock_in()
+    except clockin_service.ClockInError as exc:
+        return api_error(str(exc), 502)
+    return jsonify({"ok": True, "message": "打卡成功"})

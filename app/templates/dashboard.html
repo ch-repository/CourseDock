@@ -13,6 +13,7 @@
       <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
         <div class="btn-list">
           <a class="btn btn-outline-secondary" href="{{ url_for('main.calendar_page') }}">{{ icon('calendar', 17, 'me-1') }}学习日历</a>
+          <button class="btn btn-outline-primary" type="button" id="btn-clockin">{{ icon('clock', 17, 'me-1') }}一键打卡</button>
           <a class="btn btn-primary" href="{{ url_for('plans.new_plan') }}">{{ icon('plus', 17, 'me-1') }}新建计划</a>
         </div>
       </div>
@@ -208,4 +209,7 @@
     </section>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}
